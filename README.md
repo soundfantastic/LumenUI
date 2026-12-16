@@ -2,7 +2,34 @@
 
 Metal-rendered UI controls for iOS 17+ and macOS 14+, usable from SwiftUI, UIKit and AppKit.
 
-Each control is drawn as signed distance fields in a fragment shader, so it stays sharp at any size and gets glows, bevels and animated states almost for free.
+Every control is drawn entirely by a fragment shader using signed distance fields: shapes, glows, bevels, text and icons. Nothing is drawn with Core Animation layers or images, so controls stay sharp at any size and animate on the GPU.
+
+## Controls
+
+| Group | SwiftUI view | Notes |
+|---|---|---|
+| **Audio** | `LumenKnob` | Rotary knob with optional steps and value labels around it |
+| | `LumenSlider` | Horizontal or vertical, resizable, optional steps |
+| | `LumenXYPad` | Two-axis pad with trail, grid, optional spring-back |
+| | `LumenWheel` | Pitch-bend (springs to centre) or modulation wheel |
+| | `LumenEnvelopeEditor` | Draggable ADSR curve with optional playhead |
+| | `LumenScope` | Spectrum bars, spectrum line or waveform, fed by `LumenScopeSource` |
+| | `LumenMeter` | Segmented level meter with peak hold and clip light, fed by `LumenMeterSource` |
+| **Switches** | `LumenToggle` | Pill toggle |
+| | `LumenStompButton` | Guitar-pedal footswitch, latching or momentary |
+| **Buttons** | `LumenButton` | Variants `.ripple`, `.aurora`, `.jelly`, `.keycap`; optional loading/done phase |
+| | `LumenHoldButton` | Hold to confirm |
+| | `LumenIconToggle` | Heart or star with a particle burst |
+| | `LumenKeycap` | Latching keycap |
+| **General** | `LumenProgressRing` | Determinate with percentage, or indeterminate |
+| | `LumenSegmentedPicker` | Liquid pill that stretches between segments |
+| | `LumenRangeSlider` | Two thumbs, draggable range, value labels |
+| | `LumenColorWheel` | Hue ring plus saturation/brightness disc, loupe while dragging |
+| | `LumenLiquidGauge` | Capsule or circle filled with liquid, optional device tilt (iOS) |
+| | `LumenRadialMenu` | Gooey petals that pop out from a centre button |
+| | `LumenTabBar` | Gooey bubble that flows between tabs |
+
+Each control also has a platform view (`LumenKnobView`, `LumenSliderView`, …) for UIKit and AppKit, and its own shader file in `Shaders/`.
 
 ## Usage
 
@@ -12,10 +39,17 @@ Each control is drawn as signed distance fields in a fragment shader, so it stay
 import LumenUI
 
 @State private var gain = 0.5
+@State private var tab = 0
 
 LumenKnob("Gain", value: $gain, defaultValue: 0.5)
     .frame(width: 96, height: 96)
-    .lumenStyle(.neon)
+
+LumenTabBar(selection: $tab, items: [
+    LumenTabItem("Home", systemImage: "house.fill"),
+    LumenTabItem("Search", systemImage: "magnifyingglass"),
+])
+.frame(height: 96)
+.lumenStyle(.neon)
 ```
 
 ### UIKit / AppKit
@@ -28,31 +62,85 @@ knob.style = .ember
 knob.onValueChange = { value in print(value) }
 ```
 
-Interaction: drag vertically to change the value, double-tap or double-click to reset to `defaultValue`. On macOS, Shift gives fine control and the scroll wheel works.
+### Audio data
+
+Scopes and meters read from a thread-safe source that you push to from any thread, for example an audio tap:
+
+```swift
+let spectrum = LumenScopeSource()
+let meters = LumenMeterSource()
+
+spectrum.pushSpectrum(magnitudes, sampleRate: 48_000)
+meters.push(peaks: [left, right])
+
+LumenScope(source: spectrum, mode: .bars)
+LumenMeter(source: meters, orientation: .vertical)
+```
+
+### Interaction
+
+- Knobs and sliders: drag to change, double-tap or double-click to reset to the default value. On macOS, Shift gives fine control and the scroll wheel works.
+- All controls support accessibility on iOS and macOS (adjustable values, custom actions for menus, tabs and segments), `isEnabled`, and Reduce Motion.
+
+## Styling
+
+`LumenStyle` holds the colours and the shader name for each control:
+
+- `accent`: the active colour (fills, glows, selection)
+- `track`: unfilled tracks and grooves
+- `body`: control surfaces
+- `labelColor`: text and idle icons
+- `warningColor`, `clipColor`: meter zones and the hold button
+
+Presets: `.default`, `.light`, `.neon`, `.ember`.
+
+```swift
+// Whole subtree
+.lumenStyle(.ember)
+
+// Keep a preset, change only the accent
+.lumenStyle(.neon.accent(.pink))
+
+// Fully custom
+.lumenStyle(LumenStyle(accent: .purple, track: .white.opacity(0.1), body: .black))
+```
+
+When no style is set, controls use `LumenStyle.automatic(for:)`: `.default` in dark mode, `.light` in light mode, with the app's accent colour (the AccentColor asset, or system blue). SwiftUI's `.tint(...)` isn't readable from outside SwiftUI, so set the AccentColor asset or use `.accent(...)` instead.
+
+### Custom shaders
+
+Write a fragment function that takes `constant LUControlUniforms &u [[buffer(0)]]` (plus the control's info struct, see `LumenShaderTypes.h`), register it with `LumenRenderer.shared.register(library:)` or `registerLibrary(source:)`, and set the matching style field, e.g. `style.knobFragment`. Buttons use `buttonFragmentPrefix` to swap the whole set.
 
 ## Architecture
 
 ```
 Sources/
-├── LumenUIShaderTypes/        C target: LUControlUniforms, shared by Swift and Metal
+├── LumenUIShaderTypes/          C target shared by Swift and Metal
+│   └── include/
+│       ├── LumenShaderTypes.h   LUControlUniforms + one info struct per control
+│       └── LumenShaderCommon.h  SDF, compositing and glow helpers (Metal only)
 └── LumenUI/
     ├── Core/
-    │   ├── LumenRenderer       device, queue, shader libraries, pipeline cache
-    │   ├── LumenFrameScheduler one display link, on-demand rendering, one command buffer per frame
-    │   ├── LumenMetalView      CAMetalLayer-backed UIView / NSView base
-    │   └── LumenControlView    style, enabled, animated pressed / hover
-    ├── Controls/LumenKnobView  gestures, hit testing, accessibility
-    ├── SwiftUI/                LumenKnob + representable, demo preview
-    ├── Style/LumenStyle        colors + shader names, .lumenStyle(_:) modifier
-    └── Shaders/LumenKnob.metal fullscreen vertex, SDF helpers, knob fragment
+    │   ├── LumenRenderer        device, queue, shader libraries, pipeline cache
+    │   ├── LumenFrameScheduler  one display link, on-demand rendering, one command buffer per frame
+    │   ├── LumenMetalView       CAMetalLayer-backed UIView / NSView base
+    │   ├── LumenControlView     style, enabled, animated pressed / hover
+    │   ├── LumenTextMask        Core Text → texture for labels
+    │   └── LumenIconAtlas       SF Symbols → texture atlas
+    ├── Controls/                platform views: gestures, hit testing, animation, accessibility
+    ├── SwiftUI/                 SwiftUI wrappers + LumenDemoView preview
+    ├── Style/LumenStyle         colours, shader names, .lumenStyle(_:) modifier
+    └── Shaders/                 one .metal file per control
 ```
 
-- Rendering happens only when state changes or an animation is running; the display link pauses otherwise.
-- Accessibility is handled in the platform view (adjustable on iOS, slider on macOS), so it works for UIKit and AppKit users too.
-- Custom styles: write a fragment function taking `constant LUControlUniforms &u [[buffer(0)]]`, register it with `LumenRenderer.shared.register(library:)` or `registerLibrary(source:)`, and set `style.knobFragment` to its name.
+- Rendering happens only when state changes or an animation is running; the display link pauses otherwise. All views that need a frame are encoded into a single command buffer.
+- Text and icons are rasterised once into single-channel textures and sampled by the shaders, so labels still render inside the Metal pass.
+- Accessibility lives in the platform views, so it works for UIKit and AppKit users too.
 
 ## Building
 
 Open `Package.swift` in Xcode, which compiles the `.metal` files into the package's default library. `swift build` on the command line does not compile Metal shaders.
 
-The `LumenDemoView` preview in `SwiftUI/LumenDemoView.swift` shows three styled knobs.
+## Demo app
+
+`Demo/LumenDemo.xcodeproj` is a multiplatform app (iOS and macOS) that uses the package locally. It has one tab per control group, a shared settings bar (Enabled, Size, Light mode), a synthetic audio signal for the scope and meters, and a stress test that animates a grid of controls with an fps readout.
