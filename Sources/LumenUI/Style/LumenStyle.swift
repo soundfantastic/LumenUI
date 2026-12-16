@@ -16,6 +16,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var envelopeFragment: String
     public var scopeFragment: String
     public var meterFragment: String
+    public var progressFragment: String
 
     /// Level meter warning zone (sRGB, straight alpha).
     public var warningColor = SIMD4<Float>(1.00, 0.74, 0.22, 1)
@@ -34,7 +35,8 @@ public struct LumenStyle: Equatable, Sendable {
                 wheelFragment: String = "lumen_wheel_fragment",
                 envelopeFragment: String = "lumen_envelope_fragment",
                 scopeFragment: String = "lumen_scope_fragment",
-                meterFragment: String = "lumen_meter_fragment") {
+                meterFragment: String = "lumen_meter_fragment",
+                progressFragment: String = "lumen_progress_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -48,6 +50,7 @@ public struct LumenStyle: Equatable, Sendable {
         self.envelopeFragment = envelopeFragment
         self.scopeFragment = scopeFragment
         self.meterFragment = meterFragment
+        self.progressFragment = progressFragment
     }
 
     public init(accent: Color,
@@ -62,7 +65,8 @@ public struct LumenStyle: Equatable, Sendable {
                 wheelFragment: String = "lumen_wheel_fragment",
                 envelopeFragment: String = "lumen_envelope_fragment",
                 scopeFragment: String = "lumen_scope_fragment",
-                meterFragment: String = "lumen_meter_fragment") {
+                meterFragment: String = "lumen_meter_fragment",
+                progressFragment: String = "lumen_progress_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -75,7 +79,8 @@ public struct LumenStyle: Equatable, Sendable {
                   wheelFragment: wheelFragment,
                   envelopeFragment: envelopeFragment,
                   scopeFragment: scopeFragment,
-                  meterFragment: meterFragment)
+                  meterFragment: meterFragment,
+                  progressFragment: progressFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {

@@ -80,4 +80,18 @@ typedef struct {
     float padding[2];
 } LUMeterInfo;
 
+// Progress ring state (buffer 1). The percentage is drawn from a digit
+// atlas (texture 0): cells 0-9 are digits, cell 10 is '%'.
+typedef struct {
+    float lineWidth;           // ring thickness in points
+    float indeterminate;       // 0 or 1
+    float headAngle;           // comet head, radians clockwise from top
+    float tailLength;          // comet tail, radians
+    int glyphs[4];             // atlas cells to draw, left to right
+    int glyphCount;            // 0 = no text
+    float cellWidth;           // points
+    float cellHeight;          // points
+    float atlasCells;          // cells in the atlas
+} LUProgressInfo;
+
 #endif

@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -47,6 +47,8 @@ struct ContentView: View {
     @State private var scopeRunning = true
     @State private var metersRunning = true
     @State private var sendLevel = 0.5
+    @State private var progressRunning = true
+    @State private var manualProgress = 0.35
 
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
@@ -102,6 +104,10 @@ struct ContentView: View {
                 page { metersTab }
                     .tabItem { Label("Meters", systemImage: "speaker.wave.3") }
                     .tag(Tab.meters)
+
+                page { progressTab }
+                    .tabItem { Label("Progress", systemImage: "circle.dashed") }
+                    .tag(Tab.progress)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -431,6 +437,70 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Progress
+
+    private var progressTab: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !progressRunning)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+
+            VStack(spacing: 26) {
+                Toggle("Running", isOn: $progressRunning)
+                    .fixedSize()
+
+                HStack(alignment: .top, spacing: 32) {
+                    VStack(spacing: 10) {
+                        LumenProgressRing("Download", value: downloadProgress(t))
+                            .frame(width: 120 * scale)
+                        caption("Download", "simulated, with stalls")
+                    }
+                    VStack(spacing: 10) {
+                        LumenProgressRing("Manual", value: manualProgress)
+                            .frame(width: 120 * scale)
+                            .lumenStyle(.ember)
+                        caption("Manual", "glides to new values")
+                    }
+                    VStack(spacing: 10) {
+                        LumenProgressRing("Loading")
+                            .frame(width: 120 * scale)
+                            .lumenStyle(.neon)
+                        caption("Indeterminate", "comet")
+                    }
+                }
+
+                HStack(spacing: 12) {
+                    LumenSlider("Manual progress", value: $manualProgress, thickness: 24 * scale) { isEditing = $0 }
+                        .frame(width: 200 * scale)
+                    Button("0%") { manualProgress = 0 }
+                    Button("50%") { manualProgress = 0.5 }
+                    Button("100%") { manualProgress = 1 }
+                }
+
+                HStack(spacing: 18) {
+                    ForEach(0..<3, id: \.self) { index in
+                        LumenProgressRing("Small \(index + 1)",
+                                          value: downloadProgress(t + Double(index) * 1.7),
+                                          showsPercentage: false)
+                            .frame(width: 32 * scale)
+                            .lumenStyle(gridStyles[index])
+                    }
+                    ForEach(0..<3, id: \.self) { index in
+                        LumenProgressRing("Spinner \(index + 1)")
+                            .frame(width: 32 * scale)
+                            .lumenStyle(gridStyles[index])
+                    }
+                }
+            }
+        }
+    }
+
+    /// 6 s of uneven progress, then 1 s at 100%.
+    private func downloadProgress(_ time: Double) -> Double {
+        let phase = time.truncatingRemainder(dividingBy: 7)
+        let f = min(phase / 6, 1)
+        let stalls = 0.05 * sin(f * 19) * (1 - f)
+        return min(max(f + stalls, 0), 1)
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -539,7 +609,21 @@ struct ContentView: View {
                         .lumenStyle(.neon)
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters")
+                HStack(spacing: 12) {
+                    ForEach(0..<2, id: \.self) { index in
+                        LumenProgressRing("Grid ring \(index + 1)",
+                                          value: wave(t, index * 6, speed: 0.8) ?? 0.4 + 0.3 * Double(index))
+                            .frame(width: 40)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                    ForEach(0..<2, id: \.self) { index in
+                        LumenProgressRing("Grid spinner \(index + 1)")
+                            .frame(width: 40)
+                            .lumenStyle(gridStyles[(index + 1) % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
