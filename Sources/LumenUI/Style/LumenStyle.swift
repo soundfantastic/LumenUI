@@ -13,6 +13,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var stompFragment: String
     public var xyPadFragment: String
     public var wheelFragment: String
+    public var envelopeFragment: String
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
@@ -23,7 +24,8 @@ public struct LumenStyle: Equatable, Sendable {
                 toggleFragment: String = "lumen_toggle_fragment",
                 stompFragment: String = "lumen_stomp_fragment",
                 xyPadFragment: String = "lumen_xypad_fragment",
-                wheelFragment: String = "lumen_wheel_fragment") {
+                wheelFragment: String = "lumen_wheel_fragment",
+                envelopeFragment: String = "lumen_envelope_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -34,6 +36,7 @@ public struct LumenStyle: Equatable, Sendable {
         self.stompFragment = stompFragment
         self.xyPadFragment = xyPadFragment
         self.wheelFragment = wheelFragment
+        self.envelopeFragment = envelopeFragment
     }
 
     public init(accent: Color,
@@ -45,7 +48,8 @@ public struct LumenStyle: Equatable, Sendable {
                 toggleFragment: String = "lumen_toggle_fragment",
                 stompFragment: String = "lumen_stomp_fragment",
                 xyPadFragment: String = "lumen_xypad_fragment",
-                wheelFragment: String = "lumen_wheel_fragment") {
+                wheelFragment: String = "lumen_wheel_fragment",
+                envelopeFragment: String = "lumen_envelope_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -55,7 +59,8 @@ public struct LumenStyle: Equatable, Sendable {
                   toggleFragment: toggleFragment,
                   stompFragment: stompFragment,
                   xyPadFragment: xyPadFragment,
-                  wheelFragment: wheelFragment)
+                  wheelFragment: wheelFragment,
+                  envelopeFragment: envelopeFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {

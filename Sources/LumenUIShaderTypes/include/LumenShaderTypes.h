@@ -37,4 +37,16 @@ typedef struct {
     int gridDivisions;     // 0 = no grid
 } LUXYPadInfo;
 
+// Envelope editor state (buffer 1). All positions in points, centered, y up.
+// The curve itself is a polyline of float2 points (buffer 2).
+typedef struct {
+    simd_float4 area;          // left, bottom, right, top of the plot
+    simd_float2 nodes[5];      // start, peak, decay end, release start, end
+    simd_float2 playhead;      // point on the curve
+    int pointCount;
+    int activeNode;            // index into nodes, -1 = none
+    float showPlayhead;        // 0 or 1
+    float padding;
+} LUEnvelopeInfo;
+
 #endif

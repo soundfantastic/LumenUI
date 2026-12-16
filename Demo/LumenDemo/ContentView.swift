@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -39,6 +39,10 @@ struct ContentView: View {
     @State private var pitchBend = 0.0
     @State private var modulation = 0.25
 
+    @State private var ampEnvelope = LumenEnvelope()
+    @State private var filterEnvelope = LumenEnvelope(attack: 0.4, decay: 1.0, sustain: 0.3, release: 1.5)
+    @State private var playNote = true
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
@@ -47,6 +51,8 @@ struct ContentView: View {
     @State private var gridPadX = [0.3, 0.7]
     @State private var gridPadY = [0.7, 0.3]
     @State private var gridWheels = [0.0, 0.5, -0.5, 0.25]
+    @State private var gridEnvelopes = [LumenEnvelope(attack: 0.05, decay: 0.4, sustain: 0.6, release: 0.6),
+                                        LumenEnvelope(attack: 0.6, decay: 0.8, sustain: 0.35, release: 1.2)]
 
     @State private var animateStress = false
     @State private var frameMeter = FrameRateMeter()
@@ -79,6 +85,10 @@ struct ContentView: View {
                 page { wheelsTab }
                     .tabItem { Label("Wheels", systemImage: "slider.vertical.3") }
                     .tag(Tab.wheels)
+
+                page { envelopeTab }
+                    .tabItem { Label("Envelope", systemImage: "chart.xyaxis.line") }
+                    .tag(Tab.envelope)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -273,6 +283,58 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Envelope
+
+    private var envelopeTab: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !playNote)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+
+            VStack(spacing: 22) {
+                Toggle("Play note", isOn: $playNote)
+                    .fixedSize()
+
+                VStack(spacing: 8) {
+                    LumenEnvelopeEditor("Amp", envelope: $ampEnvelope,
+                                        defaultEnvelope: LumenEnvelope(),
+                                        playhead: playNote ? notePlayhead(ampEnvelope, time: t) : nil) { isEditing = $0 }
+                        .frame(width: 320 * scale, height: 160 * scale)
+                    caption("Amp", envelopeText(ampEnvelope))
+                }
+
+                VStack(spacing: 8) {
+                    LumenEnvelopeEditor("Filter", envelope: $filterEnvelope,
+                                        curvature: 0.2,
+                                        defaultEnvelope: LumenEnvelope(attack: 0.4, decay: 1.0, sustain: 0.3, release: 1.5),
+                                        playhead: playNote ? notePlayhead(filterEnvelope, time: t) : nil) { isEditing = $0 }
+                        .frame(width: 240 * scale, height: 110 * scale)
+                        .lumenStyle(.ember)
+                    caption("Filter", envelopeText(filterEnvelope))
+                }
+            }
+        }
+    }
+
+    /// Simulates a note: attack, decay, 0.8 s of sustain, release, then 0.5 s of silence.
+    private func notePlayhead(_ e: LumenEnvelope, time: Double) -> LumenEnvelope.Playhead? {
+        let hold = 0.8
+        let gap = 0.5
+        let cycle = e.attack + e.decay + hold + e.release + gap
+        var t = time.truncatingRemainder(dividingBy: cycle)
+        if t < e.attack { return .init(stage: .attack, progress: t / e.attack) }
+        t -= e.attack
+        if t < e.decay { return .init(stage: .decay, progress: t / e.decay) }
+        t -= e.decay
+        if t < hold { return .init(stage: .sustain, progress: t / hold) }
+        t -= hold
+        if t < e.release { return .init(stage: .release, progress: t / e.release) }
+        return nil
+    }
+
+    private func envelopeText(_ e: LumenEnvelope) -> String {
+        func ms(_ s: Double) -> String { s < 1 ? "\(Int((s * 1000).rounded())) ms" : String(format: "%.2f s", s) }
+        return "A \(ms(e.attack)) · D \(ms(e.decay)) · S \(Int((e.sustain * 100).rounded()))% · R \(ms(e.release))"
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -357,7 +419,16 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels")
+                HStack(spacing: 14) {
+                    ForEach(gridEnvelopes.indices, id: \.self) { index in
+                        LumenEnvelopeEditor("Grid envelope \(index + 1)", envelope: $gridEnvelopes[index],
+                                            playhead: t.flatMap { notePlayhead(gridEnvelopes[index], time: $0 + Double(index) * 0.7) })
+                            .frame(width: 150, height: 64)
+                            .lumenStyle(gridStyles[(index + 2) % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
