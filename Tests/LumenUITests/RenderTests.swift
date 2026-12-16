@@ -14,6 +14,7 @@ final class RenderTests: XCTestCase {
             let total = image.width * image.height
             XCTAssertGreaterThan(image.coveredPixelCount, total / 50, "\(fixture.name) draws almost nothing")
 
+            guard !fixture.fillsBounds else { continue }
             let corners = [(0, 0), (image.width - 1, 0), (0, image.height - 1), (image.width - 1, image.height - 1)]
             for (x, y) in corners {
                 let alpha = image.pixels[y * image.bytesPerRow + x * 4 + 3]

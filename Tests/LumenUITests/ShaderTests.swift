@@ -15,7 +15,7 @@ final class ShaderTests: XCTestCase {
                 s.stompFragment, s.xyPadFragment, s.wheelFragment, s.envelopeFragment,
                 s.scopeFragment, s.meterFragment, s.progressFragment, s.segmentedFragment,
                 s.rangeSliderFragment, s.colorWheelFragment, s.gaugeFragment,
-                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment, s.popupButtonFragment, s.tooltipFragment, s.toastFragment]
+                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment, s.popupButtonFragment, s.tooltipFragment, s.toastFragment, s.listRowFragment]
             + LumenMenuStyle.allCases.map { "\(s.menuFragmentPrefix)_\($0.rawValue)_fragment" }
     }
 
@@ -44,6 +44,7 @@ final class ShaderTests: XCTestCase {
         "lumen_popup_button_fragment": MemoryLayout<LUPopupButtonInfo>.stride,
         "lumen_tooltip_fragment": MemoryLayout<LUTooltipInfo>.stride,
         "lumen_toast_fragment": MemoryLayout<LUToastInfo>.stride,
+        "lumen_list_row_fragment": MemoryLayout<LUListRowInfo>.stride,
         "lumen_menu_liquid_fragment": MemoryLayout<LUMenuInfo>.stride,
         "lumen_menu_spotlight_fragment": MemoryLayout<LUMenuInfo>.stride,
         "lumen_menu_fan_fragment": MemoryLayout<LUMenuInfo>.stride,

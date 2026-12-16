@@ -31,6 +31,7 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenMenu`, `LumenPicker` | Popup menus in five looks: liquid, spotlight, fan, unfold, drum |
 | | `.lumenTooltip(_:)` | Bubble that grows out of its arrow, after a hover or long press |
 | | `.lumenToast(_:)` | Drops in from the top with squash and stretch, glows by kind, counts down |
+| | `LumenListRow` | Icon tile, subtitle, accessories, press ripple, selection bar, swipe actions, grouped corners |
 | | `LumenStepper` | −/+ with a rolling value, accelerating hold-to-repeat, a bump at the limits |
 | | `LumenTextField` | Floating label, focus bloom, a light that follows the caret, error shake |
 

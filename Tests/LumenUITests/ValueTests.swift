@@ -269,6 +269,39 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(placement.frame.minY, 0, "The overlay reaches the top so the toast can drop in")
     }
 
+    func testRowPositionsInASection() {
+        XCTAssertEqual(LumenRowPosition.of(index: 0, count: 1), .single)
+        XCTAssertEqual(LumenRowPosition.of(index: 0, count: 3), .first)
+        XCTAssertEqual(LumenRowPosition.of(index: 1, count: 3), .middle)
+        XCTAssertEqual(LumenRowPosition.of(index: 2, count: 3), .last)
+    }
+
+    func testRowSwipeSettles() throws {
+        try requireMetal()
+        let row = LumenListRowView(frame: CGRect(x: 0, y: 0, width: 360, height: 48))
+        XCTAssertEqual(row.swipeRelease(offset: -100, velocity: 0).target, 0, "No actions: nothing to reveal")
+
+        row.actions = [LumenRowAction("Delete", systemImage: "trash", isDestructive: true) {}]
+        XCTAssertEqual(row.swipeRelease(offset: -20, velocity: 0).target, 0, "A short drag springs back")
+        XCTAssertEqual(row.swipeRelease(offset: -50, velocity: 0).target, -74, "Past half an action: open")
+        XCTAssertEqual(row.swipeRelease(offset: -20, velocity: -500).target, -74, "A flick opens")
+        XCTAssertTrue(row.swipeRelease(offset: -250, velocity: 0).full, "Past 55% of the row: full swipe")
+    }
+
+    func testRowToggleAndAccessibility() throws {
+        try requireMetal()
+        let row = LumenListRowView(frame: .zero)
+        row.title = "Airplane mode"
+        row.subtitle = "Off for 2 hours"
+        row.accessory = .toggle(false)
+        var flipped: Bool?
+        row.onToggle = { flipped = $0 }
+        row.activate()
+        XCTAssertEqual(flipped, true)
+        XCTAssertEqual(row.accessory, .toggle(true))
+        XCTAssertEqual(row.accessibilityValueText, "Off for 2 hours, On")
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

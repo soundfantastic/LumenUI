@@ -325,4 +325,34 @@ typedef struct {
     float padding;
 } LUToastInfo;
 
+// List row. Centered points, y up.
+#define LU_ROW_MAX_ACTIONS 3
+#define LU_ROW_TEXTS 4
+
+typedef struct {
+    simd_float4 iconTile;                        // center x, center y, size (0: none), corner radius
+    simd_float4 iconColor;
+    simd_float4 actionColors[LU_ROW_MAX_ACTIONS];
+    simd_float4 texts[LU_ROW_TEXTS];             // left x, center y, atlas cell (-1: none), alpha
+    simd_float4 textScale;                       // size of each text relative to the atlas
+    simd_float2 ripple;                          // where the press started
+    simd_float2 cell;                            // text atlas cell size, points
+    float rippleAge;                             // seconds since the press (-1: none)
+    float swipe;                                 // content offset, points (negative: actions shown)
+    float actionCount;
+    float actionWidth;                           // width of one action when fully revealed
+    float fullSwipe;                             // 0...1, first action taking over the row
+    float accessory;                             // 0 none, 1 chevron, 2 checkmark, 3 value, 4 badge, 5 switch
+    float accessoryX;                            // accessory center x
+    float toggleOn;                              // animated 0...1
+    float selected;                              // animated 0...1
+    float position;                              // 0 plain, 1 single, 2 first, 3 middle, 4 last
+    float separatorInset;                        // separator start x (left edge = 0)
+    float textCells;
+    float iconCells;
+    float badgeWidth;
+    float unit;                                  // row height / standard height: scales the details
+    float padding;
+} LUListRowInfo;
+
 #endif

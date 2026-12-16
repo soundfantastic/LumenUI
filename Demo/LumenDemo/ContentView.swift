@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -23,6 +23,11 @@ struct ContentView: View {
 
     @State private var menuAction = "—"
     @State private var toast: LumenToast?
+
+    @State private var airplane = false
+    @State private var presetRow = 1
+    @State private var listMessage = "Tap a row"
+    @State private var inbox = ContentView.inboxSeed
     @State private var sortIndex = 0
     @State private var presetIndex = 2
     @State private var channelIndex = 0
@@ -256,6 +261,10 @@ struct ContentView: View {
                 page { feedbackTab }
                     .tabItem { Label("Feedback", systemImage: "bubble.left.and.text.bubble.right") }
                     .tag(Tab.feedback)
+
+                page { listTab }
+                    .tabItem { Label("List", systemImage: "list.bullet.rectangle") }
+                    .tag(Tab.list)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -1087,6 +1096,96 @@ struct ContentView: View {
 
     private static let successButton = LumenStyle.default.accent(Color(red: 0.3, green: 0.85, blue: 0.52))
     private static let errorButton = LumenStyle.default.accent(Color(red: 1, green: 0.27, blue: 0.23))
+
+    // MARK: List rows
+
+    private struct Message: Identifiable, Equatable {
+        let id = UUID()
+        let title: String
+        let detail: String
+    }
+
+    private static let inboxSeed = [
+        Message(title: "Mix notes", detail: "Bass a little louder in the chorus"),
+        Message(title: "Session invite", detail: "Tomorrow, 10:00"),
+        Message(title: "Plugin update", detail: "Version 2.3 is ready"),
+        Message(title: "Feedback", detail: "The new reverb sounds great"),
+    ]
+
+    private func listSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title.uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 16)
+            content()
+        }
+    }
+
+    private var listTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                caption("Last action", listMessage)
+                    .frame(maxWidth: .infinity)
+
+                listSection("Settings") {
+                    VStack(spacing: 0) {
+                        LumenListRow("Airplane mode", systemImage: "airplane", iconColor: .orange,
+                                     accessory: .toggle($airplane), position: .first,
+                                         height: 48 * scale)
+                        LumenListRow("Wi-Fi", systemImage: "wifi", accessory: .value(airplane ? "Off" : "Home"),
+                                     position: .middle,
+                                         height: 48 * scale) { listMessage = "Wi-Fi" }
+                        LumenListRow("Bluetooth", systemImage: "dot.radiowaves.left.and.right",
+                                     accessory: .value("On"), position: .middle,
+                                         height: 48 * scale) { listMessage = "Bluetooth" }
+                        LumenListRow("Notifications", systemImage: "bell.badge.fill", iconColor: .red,
+                                     accessory: .badge(3), position: .last,
+                                         height: 48 * scale) { listMessage = "Notifications" }
+                    }
+                }
+
+                listSection("Preset") {
+                    VStack(spacing: 0) {
+                        ForEach(Self.presetItems.indices, id: \.self) { index in
+                            LumenListRow(Self.presetItems[index].title,
+                                         accessory: .checkmark(presetRow == index),
+                                         position: .of(index: index, count: Self.presetItems.count),
+                                         isSelected: presetRow == index,
+                                         height: 48 * scale) {
+                                presetRow = index
+                                listMessage = "Preset: \(Self.presetItems[index].title)"
+                            }
+                        }
+                    }
+                }
+
+                listSection("Inbox, swipe left") {
+                    VStack(spacing: 0) {
+                        ForEach(inbox) { message in
+                            LumenListRow(message.title, subtitle: message.detail, systemImage: "envelope.fill",
+                                         iconColor: .indigo, accessory: .chevron, actions: [
+                                LumenRowAction("Delete", systemImage: "trash", isDestructive: true) {
+                                    withAnimation { inbox.removeAll { $0 == message } }
+                                    listMessage = "Deleted \(message.title)"
+                                },
+                                LumenRowAction("Archive", systemImage: "archivebox", color: .purple) {
+                                    listMessage = "Archived \(message.title)"
+                                },
+                            ],
+                                         height: 60 * scale) { listMessage = "Opened \(message.title)" }
+                        }
+                    }
+                    if inbox.count < Self.inboxSeed.count {
+                        Button("Refill inbox") { withAnimation { inbox = Self.inboxSeed } }
+                            .padding(.leading, 16)
+                    }
+                }
+            }
+            .frame(maxWidth: 440 * max(scale, 1))
+            .frame(maxWidth: .infinity)
+        }
+    }
 
     // MARK: Stress
 

@@ -12,6 +12,8 @@ func requireMetal() throws {
 struct ControlFixture {
     let name: String
     let size: CGSize
+    /// Full-bleed controls (plain list rows) draw into their corners on purpose.
+    var fillsBounds = false
     let make: @MainActor () -> LumenControlView
 }
 
@@ -163,6 +165,47 @@ enum Fixtures {
         menuFixture(.drum),
         tooltipFixture(),
         toastFixture(),
+        ControlFixture(name: "row-value", size: CGSize(width: 360, height: 48), fillsBounds: true) {
+            let v = prepare(LumenListRowView(frame: .zero))
+            v.title = "General"
+            v.systemImage = "gear"
+            v.accessory = .value("On")
+            return v
+        },
+        ControlFixture(name: "row-subtitle-toggle", size: CGSize(width: 360, height: 60), fillsBounds: true) {
+            let v = prepare(LumenListRowView(frame: .zero))
+            v.title = "Airplane mode"
+            v.subtitle = "Off for 2 hours"
+            v.systemImage = "airplane"
+            v.iconColor = SIMD4<Float>(1, 0.6, 0.1, 1)
+            v.accessory = .toggle(true)
+            v.position = .first
+            return v
+        },
+        ControlFixture(name: "row-selected-single", size: CGSize(width: 360, height: 48)) {
+            let v = prepare(LumenListRowView(frame: .zero))
+            v.title = "Clean"
+            v.accessory = .checkmark
+            v.isSelected = true
+            v.position = .single
+            return v
+        },
+        ControlFixture(name: "row-badge", size: CGSize(width: 360, height: 48), fillsBounds: true) {
+            let v = prepare(LumenListRowView(frame: .zero))
+            v.title = "Notifications"
+            v.systemImage = "bell.fill"
+            v.accessory = .badge(3)
+            return v
+        },
+        ControlFixture(name: "row-swiped", size: CGSize(width: 360, height: 60), fillsBounds: true) {
+            let v = prepare(LumenListRowView(frame: .zero))
+            v.title = "Session invite"
+            v.subtitle = "Tomorrow, 10:00"
+            v.actions = [LumenRowAction("Delete", systemImage: "trash", isDestructive: true) {},
+                         LumenRowAction("Archive", systemImage: "archivebox") {}]
+            v.snapSwipeOpen()
+            return v
+        },
         ControlFixture(name: "stepper", size: CGSize(width: 128, height: 40)) {
             let v = prepare(LumenStepperView(frame: .zero))
             v.range = 0...10

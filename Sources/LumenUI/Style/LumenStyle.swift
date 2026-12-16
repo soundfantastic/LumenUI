@@ -41,6 +41,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var popupButtonFragment = "lumen_popup_button_fragment"
     public var tooltipFragment = "lumen_tooltip_fragment"
     public var toastFragment = "lumen_toast_fragment"
+    public var listRowFragment = "lumen_list_row_fragment"
 
     /// Success toasts.
     public var successColor = SIMD4<Float>(0.30, 0.85, 0.52, 1)
