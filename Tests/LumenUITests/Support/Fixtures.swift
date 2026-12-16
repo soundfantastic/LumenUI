@@ -167,6 +167,27 @@ enum Fixtures {
             v.open()
             return v
         },
+        curveEditor(.easing) { $0.easing = .overshoot },
+        curveEditor(.spline),
+        curveEditor(.toneCurve) {
+            $0.toneCurves = LumenToneCurves(rgb: [CGPoint(x: 0, y: 0), CGPoint(x: 0.3, y: 0.22), CGPoint(x: 0.7, y: 0.8), CGPoint(x: 1, y: 1)],
+                                            red: [CGPoint(x: 0, y: 0.05), CGPoint(x: 0.5, y: 0.6), CGPoint(x: 1, y: 1)])
+            $0.histogram = (0..<64).map { i in Float(exp(-pow((Double(i) - 22) / 10, 2)) * 0.8 + exp(-pow((Double(i) - 45) / 7, 2)) * 0.55 + 0.05) }
+        },
+        curveEditor(.automation) {
+            $0.automation = [LumenAutomationPoint(time: 0, value: 0.2), LumenAutomationPoint(time: 0.3, value: 0.8, bend: 0.6),
+                             LumenAutomationPoint(time: 0.6, value: 0.4, bend: -0.5), LumenAutomationPoint(time: 1, value: 0.9)]
+            $0.playhead = 0.45
+        },
+        curveEditor(.waveshaper) { $0.drive = 3.5 },
+        curveEditor(.velocity) { $0.velocityBend = 0.4 },
+        curveEditor(.spring) { $0.damping = 0.3 },
+        curveEditor(.pen) {
+            $0.penAnchors = [LumenPenAnchor(CGPoint(x: 0.2, y: 0.3), handle: CGVector(dx: 0.1, dy: 0.2)),
+                             LumenPenAnchor(CGPoint(x: 0.5, y: 0.8)),
+                             LumenPenAnchor(CGPoint(x: 0.8, y: 0.35), handle: CGVector(dx: 0, dy: -0.2))]
+            $0.isPathClosed = true
+        },
         variantSlider(.liquid, value: 0.6),
         variantSlider(.string, value: 0.4),
         variantSlider(.ruler, value: 12.5, configure: { $0.range = 0...45; $0.step = 0.5; $0.format = { String(format: "%.1f°", $0) } }),
@@ -421,6 +442,16 @@ enum Fixtures {
             v.toast = toast
             v.pill = placement.pill
             v.snapShown()
+            return v
+        }
+    }
+
+    private static func curveEditor(_ variant: LumenCurveEditorView.Variant,
+                                    configure: @escaping (LumenCurveEditorView) -> Void = { _ in }) -> ControlFixture {
+        ControlFixture(name: "curve-\(variant.rawValue)", size: CGSize(width: 300, height: 200)) {
+            let v = prepare(LumenCurveEditorView(frame: .zero))
+            v.variant = variant
+            configure(v)
             return v
         }
     }

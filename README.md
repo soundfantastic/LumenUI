@@ -52,6 +52,10 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenEQ` | Parametric EQ: exact per-pixel response from biquads, live spectrum, drag nodes |
 | | `LumenSequencer` | Steps pop, flash on the playhead, velocity bars, paint and velocity drags |
 | | `LumenFretboard` | Real fret spacing, strings vibrate from the fretted note, scale marks, strumming |
+| **Curves** | `LumenEasingEditor`, `LumenSplineEditor` | Cubic-Bézier timing with a live preview; free points on a smooth curve |
+| | `LumenToneCurveEditor`, `LumenAutomationLane` | RGB and channel curves over a histogram; breakpoints with bendable segments and a playhead |
+| | `LumenWaveshaper`, `LumenVelocityCurve`, `LumenSpringEditor` | Drive-shaped transfer with signal in and out; MIDI velocity response; spring response with a bouncing preview |
+| | `LumenPenPath` | A small pen tool: anchors, curve handles, closed and filled paths. The maths is public in `LumenEasing` and `LumenCurveMath` |
 | **Analysis** | `LumenTuner` | Strobe tuner: stripes drift with the cents error and stand still in tune, chromatic or per string |
 | | `LumenPadGrid` | Up to 64 pads lit by velocity and pressure, halos, ripples through neighbours, pulsing loops |
 | | `LumenWaveformEditor` | Peak and RMS from a min/max summary, zoom to single samples, selection, loop, playhead |

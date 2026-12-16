@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sections of the demo, shown as groups in the sidebar.
 enum DemoGroup: String, CaseIterable, Identifiable {
-    case start, audio, displays, instruments, input, navigation, status, performance
+    case start, audio, displays, instruments, curves, input, navigation, status, performance
 
     var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum DemoGroup: String, CaseIterable, Identifiable {
         case .audio: "Audio controls"
         case .displays: "Audio displays"
         case .instruments: "Instruments & analysis"
+        case .curves: "Curves"
         case .input: "Buttons & input"
         case .navigation: "Navigation & menus"
         case .status: "Status & feedback"
@@ -25,6 +26,7 @@ enum DemoGroup: String, CaseIterable, Identifiable {
         case .audio: "Knobs, faders, switches and pads for plug-ins and instruments."
         case .displays: "Spectrum, waveform and level meters fed from your audio code."
         case .instruments: "Piano, EQ, step sequencer, fretboard, tuner, pads, waveform editor, vectorscope."
+        case .curves: "Easing, spline, tone curve, automation, waveshaper, velocity, spring and pen editors."
         case .input: "Buttons, pickers, range slider, stepper, text field, colour wheel."
         case .navigation: "Tab bar, radial menu, popup menus and list rows."
         case .status: "Progress rings, liquid gauges, tooltips and toasts."
@@ -38,6 +40,7 @@ enum DemoGroup: String, CaseIterable, Identifiable {
         case .audio: "dial.medium"
         case .displays: "waveform"
         case .instruments: "pianokeys"
+        case .curves: "point.topleft.down.to.point.bottomright.curvepath"
         case .input: "hand.tap"
         case .navigation: "filemenu.and.selection"
         case .status: "circle.dashed"
@@ -54,6 +57,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
     case knobs, sliders, sliderShapes, switches, xyPad, wheels, envelope
     case scope, meters
     case instruments, analysis
+    case curves
     case buttons, moreButtons, segmented, range, stepper, textField, color
     case tabBar, radial, menus, list
     case progress, liquid, feedback
@@ -67,6 +71,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .knobs, .sliders, .sliderShapes, .switches, .xyPad, .wheels, .envelope: .audio
         case .scope, .meters: .displays
         case .instruments, .analysis: .instruments
+        case .curves: .curves
         case .buttons, .moreButtons, .segmented, .range, .stepper, .textField, .color: .input
         case .tabBar, .radial, .menus, .list: .navigation
         case .progress, .liquid, .feedback: .status
@@ -88,6 +93,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .meters: "Meters"
         case .instruments: "Instruments"
         case .analysis: "Analysis"
+        case .curves: "Curve editors"
         case .buttons: "Buttons"
         case .moreButtons: "More buttons"
         case .segmented: "Segmented picker"
@@ -120,6 +126,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .meters: "Segmented level meters with peak hold and clip lights."
         case .instruments: "Play the piano and the fretboard, drag EQ nodes, paint steps in the sequencer."
         case .analysis: "Strobe tuner, pad grid, waveform editor with loop selection, and a phosphor vectorscope."
+        case .curves: "Drag the handles and points. Double-click adds or removes points on the spline, tone curve and automation lane, and resets the others."
         case .buttons: "Ripple, aurora, jelly and keycap buttons, hold to confirm, and icon toggles."
         case .moreButtons: "Magnetic, neon and arcade buttons, slide to confirm, a split button, cooldown, dissolve, a floating action button and transport controls."
         case .segmented: "A liquid pill that stretches between segments as the selection changes."
@@ -152,6 +159,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .meters: "speaker.wave.3"
         case .instruments: "pianokeys"
         case .analysis: "waveform.path.ecg"
+        case .curves: "point.topleft.down.to.point.bottomright.curvepath"
         case .buttons: "hand.tap"
         case .moreButtons: "button.programmable"
         case .segmented: "rectangle.split.3x1"
@@ -174,7 +182,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
     /// scroll view so the window can be made as small as you like.
     var managesOwnLayout: Bool {
         switch self {
-        case .list, .instruments, .analysis: true
+        case .list, .instruments, .analysis, .curves: true
         default: false
         }
     }
@@ -292,6 +300,21 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
                                 playhead: position) { player.seek(to: $0) }
 
             LumenVectorscope(source: stereoTap)
+            """#
+        case .curves:
+            return #"""
+            @State var easing = LumenEasing.ease
+            LumenEasingEditor(easing: $easing)
+            LumenSplineEditor(points: $lfoShape)
+            LumenToneCurveEditor(curves: $curves, histogram: histogram)
+            LumenAutomationLane(points: $lane, playhead: position)
+            LumenWaveshaper(drive: $drive)
+            LumenVelocityCurve(bend: $bend, hit: lastHit)
+            LumenSpringEditor(stiffness: $stiffness, damping: $damping)
+            LumenPenPath(anchors: $anchors, isClosed: $closed)
+
+            let eased = easing.value(at: 0.3)
+            let shaped = LumenCurveMath.waveshape(sample, drive: drive)
             """#
         case .buttons:
             return #"""

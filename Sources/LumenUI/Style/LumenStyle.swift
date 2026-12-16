@@ -55,6 +55,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var transportFragment = "lumen_transport_fragment"
     /// Slider variants are drawn by "<prefix>_<variant>_fragment", e.g. "lumen_vslider_liquid_fragment".
     public var variantSliderFragmentPrefix = "lumen_vslider"
+    public var curveEditorFragment = "lumen_curve_editor_fragment"
 
     /// Success toasts.
     public var successColor = SIMD4<Float>(0.30, 0.85, 0.52, 1)

@@ -596,4 +596,47 @@ typedef struct {
     float padding[2];
 } LUVariantSliderInfo;
 
+// Curve editors (easing, spline, tone curve, automation, waveshaper,
+// velocity, spring, pen). One shader draws them all from primitives the
+// view computes: polylines (buffer 2, float2 points), marks and stems.
+// Positions in points, centered, y up.
+#define LU_CURVE_MAX 4
+#define LU_CURVE_POINTS 480
+#define LU_CURVE_MARKS 24
+#define LU_CURVE_STEMS 12
+
+typedef struct {
+    simd_float4 frame;                         // plot area: x, y (bottom-left), width, height
+    simd_float4 labelRect;                     // labels, a canvas mask (texture 0)
+    simd_float4 curves[LU_CURVE_MAX];          // first point, point count, style, line width
+    simd_float4 curveColors[LU_CURVE_MAX];     // rgb, opacity
+    simd_float4 marks[LU_CURVE_MARKS];         // x, y, kind, size
+    simd_float4 markColors[LU_CURVE_MARKS];    // rgb, highlight 0...1
+    simd_float4 stems[LU_CURVE_STEMS];         // segment from xy to zw
+    float gridX;                               // grid divisions, 0 = none
+    float gridY;
+    float diagonal;                            // 1 = dashed reference diagonal
+    float dashPhase;                           // points, for marching dashes
+    int curveCount;
+    int markCount;
+    int stemCount;
+    float hasLabels;
+} LUCurveEditorInfo;
+
+// Curve styles
+#define LU_CURVE_LINE 0          // glowing line
+#define LU_CURVE_FILLED 1        // glowing line with a fill below (x must increase)
+#define LU_CURVE_CLOSED 2        // closed path, filled
+#define LU_CURVE_HISTOGRAM 3     // faint fill below, no line (x must increase)
+#define LU_CURVE_DASHED 4        // marching dashes
+#define LU_CURVE_THIN 5          // plain thin line
+
+// Mark kinds
+#define LU_MARK_DOT 0            // point: light fill with a colored ring
+#define LU_MARK_HANDLE 1         // small control handle
+#define LU_MARK_SQUARE 2         // square anchor
+#define LU_MARK_GLOW 3           // glowing dot
+#define LU_MARK_BOX 4            // large rounded square
+#define LU_MARK_TAB 5            // tab underline, size = width
+
 #endif

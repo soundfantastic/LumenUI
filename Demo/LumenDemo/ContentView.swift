@@ -93,6 +93,20 @@ struct ContentView: View {
     @State private var uploadPhase: LumenButton.Phase = .idle
     @State private var moreAction = "Try the buttons"
     @State private var shapeLevel = 0.6
+    @State private var curveEasing = LumenEasing.ease
+    @State private var curveSpline = [CGPoint(x: 0.05, y: 0.3), CGPoint(x: 0.3, y: 0.8), CGPoint(x: 0.55, y: 0.35),
+                                      CGPoint(x: 0.8, y: 0.7), CGPoint(x: 0.95, y: 0.5)]
+    @State private var curveTones = LumenToneCurves(rgb: [CGPoint(x: 0, y: 0), CGPoint(x: 0.3, y: 0.22),
+                                                         CGPoint(x: 0.7, y: 0.8), CGPoint(x: 1, y: 1)])
+    @State private var curveLane = [LumenAutomationPoint(time: 0, value: 0.2), LumenAutomationPoint(time: 0.25, value: 0.8, bend: 0.6),
+                                    LumenAutomationPoint(time: 0.5, value: 0.45, bend: -0.5), LumenAutomationPoint(time: 0.75, value: 0.9),
+                                    LumenAutomationPoint(time: 1, value: 0.3)]
+    @State private var curveDrive = 2.5
+    @State private var curveBend = 0.3
+    @State private var curveStiffness = 180.0
+    @State private var curveDamping = 0.35
+    @State private var curveAnchors: [LumenPenAnchor] = []
+    @State private var curveClosed = false
     @State private var shapeTension = 0.4
     @State private var shapeAngle = 12.5
     @State private var shapeQuality = 2
@@ -296,6 +310,7 @@ struct ContentView: View {
         case .meters: self.page { metersTab }
         case .instruments: self.page { instrumentsTab }
         case .analysis: self.page { analysisTab }
+        case .curves: self.page { curvesTab }
         case .buttons: self.page { buttonsTab }
         case .moreButtons: self.page { moreButtonsTab }
         case .segmented: self.page { segmentedTab }
@@ -815,6 +830,60 @@ struct ContentView: View {
 
             caption("Toggles", "like \(liked ? "on" : "off") · star \(starred ? "on" : "off") · "
                     + "rec \(recording ? "on" : "off") · mute \(muted ? "on" : "off") · solo \(soloed ? "on" : "off")")
+        }
+    }
+
+    // MARK: Curves
+
+    private static let toneHistogram: [Float] = (0..<64).map { i in
+        Float(exp(-pow((Double(i) - 22) / 10, 2)) * 0.8 + exp(-pow((Double(i) - 45) / 7, 2)) * 0.55 + 0.05)
+    }
+
+    private var curvesTab: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let beat = Int(t * 2.5)
+            let velocity = 30 + (beat * 37) % 97
+            let w = 300 * scale, h = 190 * scale
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: w + 10), spacing: 18)], spacing: 22) {
+                    VStack(spacing: 6) {
+                        LumenEasingEditor(easing: $curveEasing).frame(width: w, height: h)
+                        caption("Easing", String(format: "%.2f, %.2f, %.2f, %.2f",
+                                                 curveEasing.x1, curveEasing.y1, curveEasing.x2, curveEasing.y2))
+                    }
+                    VStack(spacing: 6) {
+                        LumenSplineEditor(points: $curveSpline).frame(width: w, height: h)
+                        caption("Spline", "\(curveSpline.count) points")
+                    }
+                    VStack(spacing: 6) {
+                        LumenToneCurveEditor(curves: $curveTones, histogram: Self.toneHistogram).frame(width: w, height: h)
+                        caption("Tone curve", "Click R, G or B for a channel")
+                    }
+                    VStack(spacing: 6) {
+                        LumenAutomationLane(points: $curveLane, playhead: (t / 4).truncatingRemainder(dividingBy: 1))
+                            .frame(width: w, height: h)
+                        caption("Automation", "Drag a segment to bend it")
+                    }
+                    VStack(spacing: 6) {
+                        LumenWaveshaper(drive: $curveDrive).frame(width: w, height: h)
+                        caption("Waveshaper", String(format: "Drive %.1f", curveDrive))
+                    }
+                    VStack(spacing: 6) {
+                        LumenVelocityCurve(bend: $curveBend, hit: LumenVelocityHit(velocity: velocity, id: beat))
+                            .frame(width: w, height: h)
+                        caption("Velocity", String(format: "Bend %+.2f", curveBend))
+                    }
+                    VStack(spacing: 6) {
+                        LumenSpringEditor(stiffness: $curveStiffness, damping: $curveDamping).frame(width: w, height: h)
+                        caption("Spring", String(format: "Stiffness %.0f, damping %.2f", curveStiffness, curveDamping))
+                    }
+                    VStack(spacing: 6) {
+                        LumenPenPath(anchors: $curveAnchors, isClosed: $curveClosed).frame(width: w, height: h)
+                        caption("Pen", curveClosed ? "Closed path" : "\(curveAnchors.count) anchors")
+                    }
+                }
+            }
         }
     }
 

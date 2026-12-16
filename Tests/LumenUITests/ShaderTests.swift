@@ -18,7 +18,7 @@ final class ShaderTests: XCTestCase {
                 s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment, s.popupButtonFragment, s.tooltipFragment, s.toastFragment, s.listRowFragment, s.pianoFragment, s.eqFragment,
                 s.sequencerFragment, s.fretboardFragment, s.tunerFragment, s.padGridFragment,
                 s.waveformFragment, s.vectorscopeFragment, s.slideButtonFragment,
-                s.actionButtonFragment, s.transportFragment]
+                s.actionButtonFragment, s.transportFragment, s.curveEditorFragment]
             + LumenMenuStyle.allCases.map { "\(s.menuFragmentPrefix)_\($0.rawValue)_fragment" }
             + LumenVariantSliderView.Variant.allCases.map { "\(s.variantSliderFragmentPrefix)_\($0.rawValue)_fragment" }
     }
@@ -78,6 +78,7 @@ final class ShaderTests: XCTestCase {
         "lumen_action_button_fragment": MemoryLayout<LUActionButtonInfo>.stride,
         "lumen_transport_fragment": MemoryLayout<LUTransportInfo>.stride,
         "lumen_vslider_liquid_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_curve_editor_fragment": MemoryLayout<LUCurveEditorInfo>.stride,
         "lumen_vslider_string_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
         "lumen_vslider_ruler_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
         "lumen_vslider_stepped_fragment": MemoryLayout<LUVariantSliderInfo>.stride,

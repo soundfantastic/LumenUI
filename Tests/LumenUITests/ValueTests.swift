@@ -579,6 +579,48 @@ final class ValueTests: XCTestCase {
         XCTAssertLessThan(slider.arcCenter.y, 170)
     }
 
+    func testCurveMath() {
+        XCTAssertEqual(LumenEasing.linear.value(at: 0.3), 0.3, accuracy: 1e-4)
+        XCTAssertEqual(LumenEasing.ease.value(at: 0), 0, accuracy: 1e-6)
+        XCTAssertEqual(LumenEasing.ease.value(at: 1), 1, accuracy: 1e-6)
+        XCTAssertGreaterThan(LumenEasing.easeOut.value(at: 0.3), 0.3, "Ease-out is ahead early on")
+        XCTAssertGreaterThan((0...100).map { LumenEasing.overshoot.value(at: Double($0) / 100) }.max() ?? 0, 1,
+                             "Overshoot goes past 1")
+
+        XCTAssertEqual(LumenCurveMath.waveshape(1, drive: 3), 1, accuracy: 1e-9)
+        XCTAssertEqual(LumenCurveMath.waveshape(-0.5, drive: 3), -LumenCurveMath.waveshape(0.5, drive: 3), accuracy: 1e-9)
+        XCTAssertGreaterThan(LumenCurveMath.waveshape(0.3, drive: 5), 0.3, "Drive pushes small signals up")
+
+        XCTAssertEqual(LumenCurveMath.velocity(0.5, bend: 0), 0.5, accuracy: 1e-9)
+        XCTAssertGreaterThan(LumenCurveMath.velocity(0.5, bend: 0.5), 0.5, "Soft curve")
+        XCTAssertLessThan(LumenCurveMath.velocity(0.5, bend: -0.5), 0.5, "Hard curve")
+
+        XCTAssertEqual(LumenCurveMath.springResponse(0, stiffness: 200, damping: 0.4), 0, accuracy: 1e-9)
+        XCTAssertEqual(LumenCurveMath.springResponse(10, stiffness: 200, damping: 0.4), 1, accuracy: 1e-3)
+        let peak = (0...200).map { LumenCurveMath.springResponse(Double($0) / 100, stiffness: 200, damping: 0.3) }.max() ?? 0
+        XCTAssertGreaterThan(peak, 1, "Underdamped springs overshoot")
+
+        let lane = [LumenAutomationPoint(time: 0, value: 0), LumenAutomationPoint(time: 1, value: 1)]
+        XCTAssertEqual(LumenCurveMath.automationValue(lane, at: 0.5), 0.5, accuracy: 1e-9)
+        let bent = [LumenAutomationPoint(time: 0, value: 0, bend: 0.5), LumenAutomationPoint(time: 1, value: 1)]
+        XCTAssertLessThan(LumenCurveMath.automationValue(bent, at: 0.5), 0.5)
+
+        let tones = LumenToneCurves()
+        XCTAssertEqual(tones.value(0.4, channel: .green), 0.4, accuracy: 1e-6, "Identity curve")
+    }
+
+    func testCurveEditorEditsPoints() throws {
+        try requireMetal()
+        let editor = LumenCurveEditorView(frame: CGRect(x: 0, y: 0, width: 300, height: 200))
+        editor.variant = .spline
+        let p = CGPoint(x: 0.5, y: 0.5)
+        let v = editor.viewPoint(p)
+        let back = editor.normalizedPoint(v)
+        XCTAssertEqual(back.x, p.x, accuracy: 1e-9)
+        XCTAssertEqual(back.y, p.y, accuracy: 1e-9)
+        XCTAssertLessThan(editor.viewPoint(CGPoint(x: 0, y: 1)).y, editor.viewPoint(CGPoint(x: 0, y: 0)).y, "y up")
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))
