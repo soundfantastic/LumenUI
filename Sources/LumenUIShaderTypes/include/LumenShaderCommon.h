@@ -1,0 +1,63 @@
+#ifndef LumenShaderCommon_h
+#define LumenShaderCommon_h
+
+// Shared Metal helpers for all Lumen control shaders.
+// Guarded so the C target (imported by Swift) sees nothing here.
+#ifdef __METAL_VERSION__
+
+#include <metal_stdlib>
+#include "LumenShaderTypes.h"
+using namespace metal;
+
+struct LUVertexOut {
+    float4 position [[position]];
+};
+
+// Anti-aliased coverage of a signed distance (1 inside, 0 outside).
+static inline float lu_coverage(float d) {
+    float w = max(fwidth(d), 1e-4);
+    return 1.0 - smoothstep(-0.5 * w, 0.5 * w, d);
+}
+
+// Composite a straight-alpha color over a premultiplied destination.
+static inline float4 lu_over(float4 dst, float3 rgb, float a) {
+    return float4(rgb * a, a) + dst * (1.0 - a);
+}
+
+static inline float lu_sdCircle(float2 p, float r) {
+    return length(p) - r;
+}
+
+static inline float lu_sdSegment(float2 p, float2 a, float2 b, float r) {
+    float2 pa = p - a;
+    float2 ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    return length(pa - ba * h) - r;
+}
+
+// Angle 0 points up, positive is clockwise.
+static inline float2 lu_polar(float angle, float r) {
+    return r * float2(sin(angle), cos(angle));
+}
+
+// Arc of radius r and half-thickness w between angles a0...a1, with round caps.
+static inline float lu_sdArc(float2 p, float r, float w, float a0, float a1) {
+    float a = atan2(p.x, p.y);
+    if (a >= a0 && a <= a1) {
+        return abs(length(p) - r) - w;
+    }
+    float d0 = length(p - lu_polar(a0, r));
+    float d1 = length(p - lu_polar(a1, r));
+    return min(d0, d1) - w;
+}
+
+// 0 at the view edge, 1 at `width` points inside. Used to fade soft
+// effects (glow, halo, shadow) before they are clipped by the bounds.
+static inline float lu_edgeFade(float2 p, float2 size, float width) {
+    float2 e = 0.5 * size - abs(p);
+    return smoothstep(0.0, width, min(e.x, e.y));
+}
+
+#endif
+
+#endif

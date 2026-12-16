@@ -2,6 +2,16 @@ import SwiftUI
 import LumenUI
 
 struct ContentView: View {
+    private enum Tab: Hashable {
+        case knobs, sliders, switches, stress
+    }
+
+    @State private var tab: Tab = .knobs
+
+    @State private var size: Double = 96
+    @State private var enabled = true
+    @State private var isEditing = false
+
     @State private var gain = 0.5
     @State private var drive = 0.7
     @State private var mix = 0.3
@@ -14,26 +24,92 @@ struct ContentView: View {
     @State private var bands = 3.0
     @State private var faders = [0.75, 0.5, 0.9]
 
-    @State private var size: Double = 96
-    @State private var enabled = true
-    @State private var isEditing = false
-    @State private var showGrid = false
+    @State private var bypass = false
+    @State private var sync = true
+    @State private var loop = false
+    @State private var driveOn = true
+    @State private var chorusOn = false
+    @State private var tapHeld = false
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
+    @State private var gridToggles = (0..<12).map { $0.isMultiple(of: 2) }
+    @State private var gridStomps = (0..<6).map { $0.isMultiple(of: 3) }
 
     private let gridStyles: [LumenStyle] = [.default, .ember, .neon]
 
     private var scale: CGFloat { size / 96 }
 
     var body: some View {
+        VStack(spacing: 0) {
+            settings
+
+            TabView(selection: $tab) {
+                page { knobsTab }
+                    .tabItem { Label("Knobs", systemImage: "dial.medium") }
+                    .tag(Tab.knobs)
+
+                page { slidersTab }
+                    .tabItem { Label("Sliders", systemImage: "slider.horizontal.3") }
+                    .tag(Tab.sliders)
+
+                page { switchesTab }
+                    .tabItem { Label("Switches", systemImage: "switch.2") }
+                    .tag(Tab.switches)
+
+                page { stressTab }
+                    .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
+                    .tag(Tab.stress)
+            }
+        }
+        .background(Color(white: 0.08))
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: Shared settings
+
+    private var settings: some View {
+        HStack(spacing: 16) {
+            Toggle("Enabled", isOn: $enabled)
+                .fixedSize()
+
+            Text("Size")
+            Slider(value: $size, in: 40...200)
+            Text("\(Int(size)) pt")
+                .monospacedDigit()
+                .frame(width: 52, alignment: .trailing)
+
+            Text(isEditing ? "Editing…" : "Idle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 56, alignment: .leading)
+        }
+        .frame(maxWidth: 640)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 28) {
+            content()
+        }
+        .disabled(!enabled)
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.08))
+    }
+
+    // MARK: Knobs
+
+    private var knobsTab: some View {
+        Group {
             HStack(spacing: 28) {
                 knob("Gain", value: $gain, style: .default)
                 knob("Drive", value: $drive, style: .ember)
                 knob("Mix", value: $mix, style: .neon)
             }
-            .disabled(!enabled)
 
             HStack(spacing: 12) {
                 labeledKnob("Mode", value: $mode, in: 0...3, steps: 4,
@@ -43,90 +119,7 @@ struct ContentView: View {
                 labeledKnob("Level", value: $level, in: 0...10, steps: nil,
                             labels: .values(count: 6, format: "%.0f"), style: .default)
             }
-            .disabled(!enabled)
-
-            HStack(alignment: .center, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("VOLUME  \(String(format: "%.2f", volume))")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    LumenSlider("Volume", value: $volume, defaultValue: 0.8,
-                                thickness: 32 * scale) { isEditing = $0 }
-
-                    Text("BANDS  \(Int(bands))")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    LumenSlider("Bands", value: $bands, in: 1...5, defaultValue: 3, steps: 5,
-                                thickness: 32 * scale) { isEditing = $0 }
-                        .lumenStyle(.ember)
-                }
-                .frame(maxWidth: 260 * scale)
-
-                HStack(spacing: 10) {
-                    ForEach(faders.indices, id: \.self) { index in
-                        LumenSlider("Fader \(index + 1)", value: $faders[index], defaultValue: 0.75,
-                                    axis: .vertical, thickness: 28 * scale) { isEditing = $0 }
-                            .frame(height: 120 * scale)
-                            .lumenStyle(gridStyles[index % gridStyles.count])
-                    }
-                }
-            }
-            .disabled(!enabled)
-
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle("Enabled", isOn: $enabled)
-
-                HStack {
-                    Text("Size")
-                    Slider(value: $size, in: 40...200)
-                    Text("\(Int(size)) pt")
-                        .monospacedDigit()
-                        .frame(width: 56, alignment: .trailing)
-                }
-
-                Toggle("Stress grid (24 knobs, 16 sliders)", isOn: $showGrid)
-
-                Text(isEditing ? "Editing…" : "Idle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: 420)
-
-            if showGrid {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
-                          spacing: 10) {
-                    ForEach(gridValues.indices, id: \.self) { index in
-                        LumenKnob("Knob \(index + 1)", value: $gridValues[index], defaultValue: 0.5)
-                            .frame(width: 44, height: 44)
-                            .lumenStyle(gridStyles[index % gridStyles.count])
-                    }
-                }
-
-                HStack(spacing: 4) {
-                    ForEach(gridFaders.indices, id: \.self) { index in
-                        LumenSlider("Grid fader \(index + 1)", value: $gridFaders[index], defaultValue: 0.5,
-                                    axis: .vertical, thickness: 22)
-                            .frame(height: 90)
-                            .lumenStyle(gridStyles[index % gridStyles.count])
-                    }
-                }
-
-                VStack(spacing: 4) {
-                    ForEach(gridSliders.indices, id: \.self) { index in
-                        LumenSlider("Grid slider \(index + 1)", value: $gridSliders[index], defaultValue: 0.5,
-                                    steps: index.isMultiple(of: 2) ? nil : 9, thickness: 24)
-                            .lumenStyle(gridStyles[index % gridStyles.count])
-                    }
-                }
-                .frame(width: 314)
-            }
-
-            Spacer(minLength: 0)
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(white: 0.08))
-        .preferredColorScheme(.dark)
     }
 
     private func knob(_ title: String, value: Binding<Double>, style: LumenStyle) -> some View {
@@ -134,11 +127,7 @@ struct ContentView: View {
             LumenKnob(title, value: value, defaultValue: 0.5) { isEditing = $0 }
                 .frame(width: size, height: size)
                 .lumenStyle(style)
-            Text(title.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(String(format: "%.2f", value.wrappedValue))
-                .font(.caption.monospacedDigit())
+            caption(title, String(format: "%.2f", value.wrappedValue))
         }
     }
 
@@ -151,12 +140,135 @@ struct ContentView: View {
         VStack(spacing: 6) {
             LumenKnob(title, value: value, in: range,
                       defaultValue: range.lowerBound, steps: steps, labels: labels) { isEditing = $0 }
-                .frame(width: 100, height: 100)
+                .frame(width: 100 * scale, height: 100 * scale)
                 .lumenStyle(style)
+            caption(title, String(format: "%.2f", value.wrappedValue))
+        }
+    }
+
+    // MARK: Sliders
+
+    private var slidersTab: some View {
+        HStack(alignment: .center, spacing: 28) {
+            VStack(alignment: .leading, spacing: 8) {
+                caption("Volume", String(format: "%.2f", volume))
+                LumenSlider("Volume", value: $volume, defaultValue: 0.8,
+                            thickness: 32 * scale) { isEditing = $0 }
+
+                caption("Bands", "\(Int(bands))")
+                LumenSlider("Bands", value: $bands, in: 1...5, defaultValue: 3, steps: 5,
+                            thickness: 32 * scale) { isEditing = $0 }
+                    .lumenStyle(.ember)
+            }
+            .frame(maxWidth: 260 * scale)
+
+            HStack(spacing: 10) {
+                ForEach(faders.indices, id: \.self) { index in
+                    LumenSlider("Fader \(index + 1)", value: $faders[index], defaultValue: 0.75,
+                                axis: .vertical, thickness: 28 * scale) { isEditing = $0 }
+                        .frame(height: 120 * scale)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+            }
+        }
+    }
+
+    // MARK: Switches
+
+    private var switchesTab: some View {
+        Group {
+            HStack(spacing: 32) {
+                toggle("Bypass", isOn: $bypass, style: .default)
+                toggle("Sync", isOn: $sync, style: .ember)
+                toggle("Loop", isOn: $loop, style: .neon)
+            }
+
+            HStack(spacing: 32) {
+                stomp("Drive", isOn: $driveOn, momentary: false, style: .ember)
+                stomp("Chorus", isOn: $chorusOn, momentary: false, style: .neon)
+                stomp("Tap", isOn: $tapHeld, momentary: true, style: .default)
+            }
+        }
+    }
+
+    private func toggle(_ title: String, isOn: Binding<Bool>, style: LumenStyle) -> some View {
+        VStack(spacing: 10) {
+            LumenToggle(title, isOn: isOn)
+                .frame(width: 64 * scale)
+                .lumenStyle(style)
+            caption(title, isOn.wrappedValue ? "On" : "Off")
+        }
+    }
+
+    private func stomp(_ title: String, isOn: Binding<Bool>, momentary: Bool, style: LumenStyle) -> some View {
+        VStack(spacing: 10) {
+            LumenStompButton(title, isOn: isOn, momentary: momentary)
+                .frame(width: 80 * scale)
+                .lumenStyle(style)
+            caption(title, momentary ? (isOn.wrappedValue ? "Held" : "Momentary")
+                                     : (isOn.wrappedValue ? "On" : "Off"))
+        }
+    }
+
+    // MARK: Stress
+
+    private var stressTab: some View {
+        VStack(spacing: 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
+                      spacing: 10) {
+                ForEach(gridValues.indices, id: \.self) { index in
+                    LumenKnob("Knob \(index + 1)", value: $gridValues[index], defaultValue: 0.5)
+                        .frame(width: 44, height: 44)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+            }
+
+            HStack(spacing: 4) {
+                ForEach(gridFaders.indices, id: \.self) { index in
+                    LumenSlider("Grid fader \(index + 1)", value: $gridFaders[index], defaultValue: 0.5,
+                                axis: .vertical, thickness: 22)
+                        .frame(height: 90)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+            }
+
+            VStack(spacing: 4) {
+                ForEach(gridSliders.indices, id: \.self) { index in
+                    LumenSlider("Grid slider \(index + 1)", value: $gridSliders[index], defaultValue: 0.5,
+                                steps: index.isMultiple(of: 2) ? nil : 9, thickness: 24)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+            }
+            .frame(width: 314)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
+                      spacing: 8) {
+                ForEach(gridToggles.indices, id: \.self) { index in
+                    LumenToggle("Grid toggle \(index + 1)", isOn: $gridToggles[index])
+                        .frame(width: 44)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+                ForEach(gridStomps.indices, id: \.self) { index in
+                    LumenStompButton("Grid stomp \(index + 1)", isOn: $gridStomps[index])
+                        .frame(width: 44)
+                        .lumenStyle(gridStyles[index % gridStyles.count])
+                }
+            }
+
+            Text("24 knobs · 16 sliders · 12 toggles · 6 stomps")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Helpers
+
+    private func caption(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
             Text(title.uppercased())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(String(format: "%.2f", value.wrappedValue))
+            Text(value)
                 .font(.caption.monospacedDigit())
         }
     }
