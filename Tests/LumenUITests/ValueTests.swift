@@ -186,6 +186,89 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(stepper.value, 0, "Values are clamped to the range")
     }
 
+    func testMenuOpensBelowOrAboveTheButton() throws {
+        try requireMetal()
+        let items = Fixtures.menuItems
+        let host = CGSize(width: 400, height: 700)
+
+        let top = LumenMenuView.place(items: items, style: .liquid,
+                                      anchor: CGRect(x: 20, y: 40, width: 120, height: 32), hostSize: host)
+        XCTAssertFalse(top.upward)
+        XCTAssertGreaterThan(top.panel.minY, top.anchor.maxY, "Opens below a button near the top")
+
+        let bottom = LumenMenuView.place(items: items, style: .liquid,
+                                         anchor: CGRect(x: 20, y: 640, width: 120, height: 32), hostSize: host)
+        XCTAssertTrue(bottom.upward)
+        XCTAssertLessThan(bottom.panel.maxY, bottom.anchor.minY, "Opens above a button near the bottom")
+
+        for placement in [top, bottom] {
+            XCTAssertTrue(CGRect(origin: .zero, size: host).contains(placement.frame), "Stays inside the window")
+        }
+    }
+
+    func testMenuStyleFallbacksAndDrumCentering() throws {
+        try requireMetal()
+        let many = (1...12).map { LumenMenuItem("Item \($0)") }
+        let fan = LumenMenuView.place(items: many, style: .fan,
+                                      anchor: CGRect(x: 20, y: 40, width: 120, height: 32),
+                                      hostSize: CGSize(width: 600, height: 700))
+        XCTAssertEqual(fan.style, .liquid, "More than 8 items is too many for a fan")
+
+        let drum = LumenMenuView.place(items: many, style: .drum,
+                                       anchor: CGRect(x: 20, y: 300, width: 120, height: 32),
+                                       hostSize: CGSize(width: 600, height: 700))
+        XCTAssertEqual(drum.panel.midY, drum.anchor.midY, accuracy: 0.5, "The drum's lens lines up with the button")
+    }
+
+    func testMenuKeyboardSkipsDisabledItems() throws {
+        try requireMetal()
+        let menu = LumenMenuView(frame: .zero)
+        menu.items = Fixtures.menuItems   // item 2 is disabled
+        menu.moveHighlight(1)
+        menu.moveHighlight(1)
+        XCTAssertEqual(menu.highlighted, 1)
+        menu.moveHighlight(1)
+        XCTAssertEqual(menu.highlighted, 3, "Skips the disabled item")
+    }
+
+    func testPopupButtonShowsSelectionInPickerMode() throws {
+        try requireMetal()
+        let button = LumenPopupButtonView(frame: .zero)
+        button.title = "Sort by"
+        button.items = [LumenMenuItem("Name"), LumenMenuItem("Size")]
+        XCTAssertEqual(button.displayedTitle, "Sort by")
+        button.showsSelection = true
+        button.selectedIndex = 1
+        XCTAssertEqual(button.displayedTitle, "Size")
+        button.items = [LumenMenuItem("Name")]
+        XCTAssertNil(button.selectedIndex, "A selection past the end is cleared")
+    }
+
+    func testTooltipGoesAboveOrBelow() {
+        let host = CGSize(width: 400, height: 300)
+        let above = LumenTooltipView.place(text: "Hello", anchor: CGRect(x: 100, y: 200, width: 60, height: 30),
+                                           hostSize: host, safeTop: 0)
+        XCTAssertTrue(above.pointsDown)
+        XCTAssertLessThan(above.bubble.maxY, above.tip.y)
+
+        let below = LumenTooltipView.place(text: "Hello", anchor: CGRect(x: 100, y: 10, width: 60, height: 30),
+                                           hostSize: host, safeTop: 0)
+        XCTAssertFalse(below.pointsDown, "No room above: the tooltip goes below")
+        XCTAssertGreaterThan(below.bubble.minY, below.tip.y)
+
+        for placement in [above, below] {
+            XCTAssertTrue(placement.tip.x >= placement.bubble.minX + 11 && placement.tip.x <= placement.bubble.maxX - 11,
+                          "The arrow stays on the bubble")
+        }
+    }
+
+    func testToastSitsCenteredBelowTheSafeArea() {
+        let placement = LumenToastView.place(LumenToast("Saved"), hostSize: CGSize(width: 400, height: 800), safeTop: 47)
+        XCTAssertEqual(placement.frame.minX + placement.pill.midX, 200, accuracy: 1)
+        XCTAssertEqual(placement.frame.minY + placement.pill.minY, 59, accuracy: 1)
+        XCTAssertEqual(placement.frame.minY, 0, "The overlay reaches the top so the toast can drop in")
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

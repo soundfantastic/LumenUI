@@ -5,7 +5,8 @@ import SwiftUI
 ///     LumenStepper("Quantity", value: $quantity, in: 1...99)
 ///         .frame(width: 128, height: 40)
 ///
-///     LumenStepper("Tempo", value: $bpm, in: 40...240, step: 0.5) { String(format: "%.1f BPM", $0) }
+///     LumenStepper("Tempo", value: $bpm, in: 40...240, step: 0.5,
+///                  format: { String(format: "%.1f BPM", $0) })
 public struct LumenStepper: View {
     @Binding private var value: Double
     private let label: String

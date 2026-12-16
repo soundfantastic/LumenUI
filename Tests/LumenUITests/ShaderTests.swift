@@ -15,7 +15,8 @@ final class ShaderTests: XCTestCase {
                 s.stompFragment, s.xyPadFragment, s.wheelFragment, s.envelopeFragment,
                 s.scopeFragment, s.meterFragment, s.progressFragment, s.segmentedFragment,
                 s.rangeSliderFragment, s.colorWheelFragment, s.gaugeFragment,
-                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment]
+                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment, s.popupButtonFragment, s.tooltipFragment, s.toastFragment]
+            + LumenMenuStyle.allCases.map { "\(s.menuFragmentPrefix)_\($0.rawValue)_fragment" }
     }
 
     private var buttonFragments: [String] {
@@ -40,6 +41,14 @@ final class ShaderTests: XCTestCase {
         "lumen_tab_bar_fragment": MemoryLayout<LUTabBarInfo>.stride,
         "lumen_text_field_fragment": MemoryLayout<LUTextFieldInfo>.stride,
         "lumen_stepper_fragment": MemoryLayout<LUStepperInfo>.stride,
+        "lumen_popup_button_fragment": MemoryLayout<LUPopupButtonInfo>.stride,
+        "lumen_tooltip_fragment": MemoryLayout<LUTooltipInfo>.stride,
+        "lumen_toast_fragment": MemoryLayout<LUToastInfo>.stride,
+        "lumen_menu_liquid_fragment": MemoryLayout<LUMenuInfo>.stride,
+        "lumen_menu_spotlight_fragment": MemoryLayout<LUMenuInfo>.stride,
+        "lumen_menu_fan_fragment": MemoryLayout<LUMenuInfo>.stride,
+        "lumen_menu_unfold_fragment": MemoryLayout<LUMenuInfo>.stride,
+        "lumen_menu_drum_fragment": MemoryLayout<LUMenuInfo>.stride,
         "lumen_button_ripple_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_aurora_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_jelly_fragment": MemoryLayout<LUButtonInfo>.stride,

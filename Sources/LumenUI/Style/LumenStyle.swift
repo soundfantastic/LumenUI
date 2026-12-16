@@ -38,6 +38,16 @@ public struct LumenStyle: Equatable, Sendable {
 
     public var textFieldFragment = "lumen_text_field_fragment"
     public var stepperFragment = "lumen_stepper_fragment"
+    public var popupButtonFragment = "lumen_popup_button_fragment"
+    public var tooltipFragment = "lumen_tooltip_fragment"
+    public var toastFragment = "lumen_toast_fragment"
+
+    /// Success toasts.
+    public var successColor = SIMD4<Float>(0.30, 0.85, 0.52, 1)
+
+    /// Popup menus are drawn by "<prefix>_<look>_fragment", e.g.
+    /// "lumen_menu_liquid_fragment".
+    public var menuFragmentPrefix = "lumen_menu"
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,

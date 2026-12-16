@@ -150,6 +150,19 @@ enum Fixtures {
             v.selectedIndex = 1
             return v
         },
+        ControlFixture(name: "popup-button", size: CGSize(width: 150, height: 34)) {
+            let v = prepare(LumenPopupButtonView(frame: .zero))
+            v.title = "Options"
+            v.items = menuItems
+            return v
+        },
+        menuFixture(.liquid),
+        menuFixture(.spotlight),
+        menuFixture(.fan),
+        menuFixture(.unfold),
+        menuFixture(.drum),
+        tooltipFixture(),
+        toastFixture(),
         ControlFixture(name: "stepper", size: CGSize(width: 128, height: 40)) {
             let v = prepare(LumenStepperView(frame: .zero))
             v.range = 0...10
@@ -183,6 +196,57 @@ enum Fixtures {
             return v
         },
     ]
+
+    static let menuItems = [
+        LumenMenuItem("Duplicate", systemImage: "plus.square.on.square"),
+        LumenMenuItem("Rename", systemImage: "pencil"),
+        LumenMenuItem("Move to…", systemImage: "folder", isEnabled: false),
+        LumenMenuItem("Share", systemImage: "square.and.arrow.up"),
+        LumenMenuItem("Delete", systemImage: "trash", isDestructive: true),
+    ]
+
+    /// A menu open under a button at (40, 30) in a 600 × 600 window, with
+    /// the first item highlighted and "Rename" checked.
+    private static func menuFixture(_ style: LumenMenuStyle) -> ControlFixture {
+        let items = style == .drum ? (1...16).map { LumenMenuItem("Channel \($0)") } : menuItems
+        let placement = LumenMenuView.place(items: items, style: style,
+                                            anchor: CGRect(x: 40, y: 30, width: 130, height: 32),
+                                            hostSize: CGSize(width: 600, height: 600))
+        return ControlFixture(name: "menu-\(style.rawValue)", size: placement.frame.size) {
+            let v = prepare(LumenMenuView(frame: .zero))
+            v.items = items
+            v.apply(placement)
+            v.checkedIndex = style == .drum ? 4 : 1
+            v.moveHighlight(1)
+            v.snapOpen()
+            return v
+        }
+    }
+
+    private static func tooltipFixture() -> ControlFixture {
+        let placement = LumenTooltipView.place(text: "Drive amount", anchor: CGRect(x: 60, y: 80, width: 80, height: 30),
+                                               hostSize: CGSize(width: 400, height: 300), safeTop: 0)
+        return ControlFixture(name: "tooltip", size: placement.frame.size) {
+            let v = prepare(LumenTooltipView(frame: .zero))
+            v.text = "Drive amount"
+            v.apply(placement)
+            v.snapShown()
+            return v
+        }
+    }
+
+    /// No countdown, so the render does not depend on time passing.
+    private static func toastFixture() -> ControlFixture {
+        let toast = LumenToast("Preset saved", kind: .success, duration: 0)
+        let placement = LumenToastView.place(toast, hostSize: CGSize(width: 420, height: 300), safeTop: 0)
+        return ControlFixture(name: "toast", size: placement.frame.size) {
+            let v = prepare(LumenToastView(frame: .zero))
+            v.toast = toast
+            v.pill = placement.pill
+            v.snapShown()
+            return v
+        }
+    }
 
     private static func button(_ variant: LumenButtonView.Variant) -> LumenButtonView {
         let v = prepare(LumenButtonView(frame: .zero))

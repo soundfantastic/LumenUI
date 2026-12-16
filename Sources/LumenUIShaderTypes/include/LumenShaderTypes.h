@@ -254,4 +254,75 @@ typedef struct {
     float hasPrevious;
 } LUStepperInfo;
 
+// Popup button (menu trigger).
+typedef struct {
+    simd_float4 textRect;     // title mask rect, centered points, y up
+    float open;               // animated 0...1, turns the chevron
+    float hasText;
+    float chevronX;           // chevron center x
+    float padding;
+} LUPopupButtonInfo;
+
+// Popup menus. Every look draws up to LU_MENU_MAX item slots; the Swift side
+// lays them out (position, rotation, scale, fade) and the shader draws them.
+// Rects are (center x, center y, width, height) in points, centered on the
+// view, y up.
+#define LU_MENU_MAX 16
+
+typedef struct {
+    simd_float4 panel;
+    simd_float4 anchor;                   // the popup button
+    simd_float4 highlight;
+    simd_float4 textColor;
+    simd_float4 inkColor;                 // text on the accent highlight
+    simd_float4 destructiveColor;
+    simd_float4 items[LU_MENU_MAX];
+    simd_float4 itemParams[LU_MENU_MAX];  // rotation, vertical scale, alpha, emphasis
+    int itemFlags[LU_MENU_MAX];           // 1 destructive, 2 disabled, 4 icon; atlas cell << 8
+    simd_float2 light;                    // spotlight center
+    simd_float2 cell;                     // text atlas cell size, points
+    int count;
+    int highlightSlot;                    // -1 none
+    int checkedSlot;                      // -1 none
+    float open;                           // 0...1
+    float checkProgress;                  // 0...1, the checkmark draws itself
+    float textCells;
+    float iconCells;
+    float iconSize;
+    float hasIcons;
+    float cornerRadius;
+    float goo;                            // liquid: smooth-union radius
+    float chosen;                         // 0...1 flash of the chosen item
+} LUMenuInfo;
+
+// Tooltip bubble. Centered points, y up.
+typedef struct {
+    simd_float4 bubble;       // center x, center y, width, height
+    simd_float4 textRect;     // lower-left x, y, width, height of the text mask
+    simd_float2 tip;          // arrow tip
+    float appear;             // 0...1
+    float direction;          // +1 bubble above the anchor (arrow points down), -1 below
+    float cornerRadius;
+    float arrowWidth;
+    float arrowHeight;
+    float hasText;
+} LUTooltipInfo;
+
+// Toast. Centered points, y up.
+typedef struct {
+    simd_float4 pill;         // center x, center y, width, height (at rest scale)
+    simd_float4 textRect;     // lower-left x, y, width, height of the text mask
+    simd_float4 kindColor;
+    simd_float2 squash;       // horizontal and vertical scale around the center
+    simd_float2 iconCenter;
+    float iconSize;
+    float progress;           // remaining time, 1...0 (negative: no countdown)
+    float appear;             // 0...1
+    float hasIcon;
+    float hasText;
+    float cornerRadius;
+    float pressed;
+    float padding;
+} LUToastInfo;
+
 #endif

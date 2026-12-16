@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -20,6 +20,12 @@ struct ContentView: View {
     @State private var submitted = "—"
 
     @State private var quantity = 1.0
+
+    @State private var menuAction = "—"
+    @State private var toast: LumenToast?
+    @State private var sortIndex = 0
+    @State private var presetIndex = 2
+    @State private var channelIndex = 0
     @State private var tempo = 120.0
     @State private var voices = 8.0
     @State private var isEditing = false
@@ -242,6 +248,14 @@ struct ContentView: View {
                 page { stepperTab }
                     .tabItem { Label("Stepper", systemImage: "plusminus") }
                     .tag(Tab.stepper)
+
+                page { menusTab }
+                    .tabItem { Label("Menus", systemImage: "filemenu.and.selection") }
+                    .tag(Tab.menus)
+
+                page { feedbackTab }
+                    .tabItem { Label("Feedback", systemImage: "bubble.left.and.text.bubble.right") }
+                    .tag(Tab.feedback)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -747,7 +761,8 @@ struct ContentView: View {
             }
 
             VStack(spacing: 8) {
-                LumenRangeSlider("Band", lower: $bandLow, upper: $bandHigh, showsValueLabels: false) { isEditing = $0 }
+                LumenRangeSlider("Band", lower: $bandLow, upper: $bandHigh, showsValueLabels: false,
+                                 onEditingChanged: { isEditing = $0 })
                     .frame(width: 320 * scale, height: 32 * scale)
                     .lumenStyle(.neon)
                 caption("Band", String(format: "%.2f – %.2f · thumbs start stacked: drag left or right to split", bandLow, bandHigh))
@@ -944,9 +959,8 @@ struct ContentView: View {
             }
 
             VStack(spacing: 8) {
-                LumenStepper("Tempo", value: $tempo, in: 40...240, step: 0.5) {
-                    String(format: "%.1f", $0)
-                }
+                LumenStepper("Tempo", value: $tempo, in: 40...240, step: 0.5,
+                             format: { String(format: "%.1f", $0) })
                 .frame(width: 150 * scale, height: 40 * scale)
                 .lumenStyle(.neon)
                 caption("Tempo, hold to run", String(format: "%.1f BPM", tempo))
@@ -960,6 +974,119 @@ struct ContentView: View {
             }
         }
     }
+
+    // MARK: Menus
+
+    private static let actionItems = [
+        LumenMenuItem("Duplicate", systemImage: "plus.square.on.square"),
+        LumenMenuItem("Rename", systemImage: "pencil"),
+        LumenMenuItem("Move to…", systemImage: "folder"),
+        LumenMenuItem("Share", systemImage: "square.and.arrow.up"),
+        LumenMenuItem("Delete", systemImage: "trash", isDestructive: true),
+    ]
+    private static let sortItems = ["Name", "Date added", "Size", "Kind", "Rating"].map { LumenMenuItem($0) }
+    private static let presetItems = ["Clean", "Crunch", "Lead", "Ambient", "Bass"].map { LumenMenuItem($0) }
+    private static let exportItems = [
+        LumenMenuItem("PNG image", systemImage: "photo"),
+        LumenMenuItem("PDF document", systemImage: "doc.richtext"),
+        LumenMenuItem("SVG drawing", systemImage: "scribble"),
+        LumenMenuItem("Copy link", systemImage: "link"),
+        LumenMenuItem("Print…", systemImage: "printer", isEnabled: false),
+    ]
+    private static let channelItems = (1...16).map { LumenMenuItem("MIDI channel \($0)") }
+
+    private var menusTab: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 14) {
+                LumenMenu("Options", items: Self.actionItems, style: .liquid) {
+                    menuAction = Self.actionItems[$0].title
+                }
+                .frame(height: 34)
+                caption("Liquid drop", menuAction)
+            }
+            HStack(spacing: 14) {
+                LumenPicker("Sort by", selection: $sortIndex, items: Self.sortItems, style: .spotlight)
+                    .frame(height: 34)
+                caption("Spotlight", Self.sortItems[sortIndex].title)
+            }
+            HStack(spacing: 14) {
+                LumenPicker("Preset", selection: $presetIndex, items: Self.presetItems, style: .fan)
+                    .frame(height: 34)
+                    .lumenStyle(Self.coralTabs)
+                caption("Fan of cards", Self.presetItems[presetIndex].title)
+            }
+            HStack(spacing: 14) {
+                LumenMenu("Export", items: Self.exportItems, style: .unfold) {
+                    menuAction = Self.exportItems[$0].title
+                }
+                .frame(height: 34)
+                caption("Paper unfold", menuAction)
+            }
+            HStack(spacing: 14) {
+                LumenPicker("Channel", selection: $channelIndex, items: Self.channelItems, style: .drum)
+                    .frame(height: 34)
+                    .lumenStyle(.neon)
+                caption("Drum picker", Self.channelItems[channelIndex].title)
+            }
+        }
+        .frame(maxWidth: 420, alignment: .leading)
+    }
+
+    // MARK: Tooltips and toasts
+
+    private var feedbackTab: some View {
+        VStack(spacing: 30) {
+            VStack(spacing: 10) {
+                HStack(spacing: 28) {
+                    LumenKnob("Drive", value: $drive, defaultValue: 0.5)
+                        .frame(width: 72 * scale, height: 72 * scale)
+                        .lumenTooltip("Drive adds harmonics")
+                    LumenStompButton("Bypass", isOn: $bypass)
+                        .frame(width: 64 * scale)
+                        .lumenTooltip("Bypass the whole chain")
+                    LumenButton("Export", variant: .ripple) {}
+                        .frame(width: 120 * scale, height: 44 * scale)
+                        .lumenTooltip("Export the preset as a file")
+                }
+                Text("Rest the pointer on a control, or long-press it")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    LumenButton("Info", variant: .ripple) {
+                        toast = LumenToast("Syncing presets in the background")
+                    }
+                    .frame(width: 110 * scale, height: 44 * scale)
+                    LumenButton("Success", variant: .ripple) {
+                        toast = LumenToast("Preset saved", kind: .success)
+                    }
+                    .frame(width: 110 * scale, height: 44 * scale)
+                    .lumenStyle(Self.successButton)
+                }
+                HStack(spacing: 12) {
+                    LumenButton("Warning", variant: .ripple) {
+                        toast = LumenToast("Input is clipping", kind: .warning)
+                    }
+                    .frame(width: 110 * scale, height: 44 * scale)
+                    .lumenStyle(.ember)
+                    LumenButton("Error", variant: .ripple) {
+                        toast = LumenToast("Could not open the file", kind: .error, duration: 0)
+                    }
+                    .frame(width: 110 * scale, height: 44 * scale)
+                    .lumenStyle(Self.errorButton)
+                }
+                Text("The error toast stays until you tap it; hovering pauses the others")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lumenToast($toast)
+    }
+
+    private static let successButton = LumenStyle.default.accent(Color(red: 0.3, green: 0.85, blue: 0.52))
+    private static let errorButton = LumenStyle.default.accent(Color(red: 1, green: 0.27, blue: 0.23))
 
     // MARK: Stress
 
