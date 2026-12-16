@@ -150,6 +150,26 @@ enum Fixtures {
             v.selectedIndex = 1
             return v
         },
+        // Only the Metal chrome is rendered: the typed text belongs to the
+        // system text field on top, which offscreen rendering does not draw.
+        ControlFixture(name: "text-field-empty", size: CGSize(width: 280, height: 60)) {
+            let v = prepare(LumenTextFieldView(frame: .zero))
+            v.title = "Email"
+            return v
+        },
+        ControlFixture(name: "text-field-filled", size: CGSize(width: 280, height: 60)) {
+            let v = prepare(LumenTextFieldView(frame: .zero))
+            v.title = "Email"
+            v.text = "hello@example.com"
+            return v
+        },
+        ControlFixture(name: "text-field-invalid", size: CGSize(width: 280, height: 60)) {
+            let v = prepare(LumenTextFieldView(frame: .zero))
+            v.title = "Email"
+            v.text = "hello"
+            v.isInvalid = true
+            return v
+        },
     ]
 
     private static func button(_ variant: LumenButtonView.Variant) -> LumenButtonView {

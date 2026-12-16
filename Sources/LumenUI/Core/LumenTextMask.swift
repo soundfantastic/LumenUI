@@ -21,6 +21,17 @@ final class LumenTextMask {
     private var fontSize: CGFloat = 0
     private var scale: CGFloat = 0
 
+    /// Font weight (as UIFont.Weight / NSFont.Weight raw values). Semibold by default.
+    var weight: CGFloat = 0.3 {
+        didSet {
+            if weight != oldValue {
+                text = ""
+                canvasKey = ""
+                texture = nil
+            }
+        }
+    }
+
     static let empty: MTLTexture? = {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: 1, height: 1,
                                                                   mipmapped: false)
@@ -31,11 +42,11 @@ final class LumenTextMask {
         return texture
     }()
 
-    private static func font(size: CGFloat) -> CTFont {
+    private func font(size: CGFloat) -> CTFont {
         #if canImport(UIKit)
-        return UIFont.systemFont(ofSize: size, weight: .semibold) as CTFont
+        return UIFont.systemFont(ofSize: size, weight: UIFont.Weight(rawValue: weight)) as CTFont
         #else
-        return NSFont.systemFont(ofSize: size, weight: .semibold) as CTFont
+        return NSFont.systemFont(ofSize: size, weight: NSFont.Weight(rawValue: weight)) as CTFont
         #endif
     }
 
@@ -66,7 +77,7 @@ final class LumenTextMask {
         size = CGSize(width: CGFloat(pixelWidth) / newScale, height: CGFloat(pixelHeight) / newScale)
 
         let attributes: [NSAttributedString.Key: Any] = [
-            NSAttributedString.Key(kCTFontAttributeName as String): Self.font(size: newSize),
+            NSAttributedString.Key(kCTFontAttributeName as String): font(size: newSize),
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)
         ]
 
@@ -125,7 +136,7 @@ final class LumenTextMask {
         }
 
         let attributes: [NSAttributedString.Key: Any] = [
-            NSAttributedString.Key(kCTFontAttributeName as String): Self.font(size: newSize),
+            NSAttributedString.Key(kCTFontAttributeName as String): font(size: newSize),
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)
         ]
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: newText, attributes: attributes))

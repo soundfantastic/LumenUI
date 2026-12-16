@@ -215,4 +215,24 @@ typedef struct {
     float padding;
 } LUTabBarInfo;
 
+// Text field chrome. Rects are (x, y, width, height) in points, centered
+// on the view, y up. The text itself is a system text field on top.
+typedef struct {
+    simd_float4 field;        // field surface
+    simd_float4 labelRest;    // label rect when it sits where the text goes
+    simd_float4 labelFloat;   // label rect when floated above the text
+    simd_float4 errorColor;
+    simd_float2 caret;        // caret center
+    float focus;              // animated 0...1
+    float floatAmount;        // label: 0 resting, 1 floated
+    float labelVisible;       // 0...1
+    float caretVisible;       // 0...1
+    float caretHeight;        // points
+    float invalid;            // animated 0...1
+    float shake;              // horizontal offset, points
+    float cornerRadius;
+    float hasLabel;
+    float padding;
+} LUTextFieldInfo;
+
 #endif

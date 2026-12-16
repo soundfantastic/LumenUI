@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -11,6 +11,13 @@ struct ContentView: View {
     @State private var size: Double = 96
     @State private var enabled = true
     @State private var lightMode = false
+
+    @State private var email = ""
+    @State private var password = ""
+    @State private var passwordFocused = false
+    @State private var nickname = "Night owl"
+    @State private var search = ""
+    @State private var submitted = "—"
     @State private var isEditing = false
 
     @State private var gain = 0.5
@@ -223,6 +230,10 @@ struct ContentView: View {
                 page { tabBarTab }
                     .tabItem { Label("Tab bar", systemImage: "dock.rectangle") }
                     .tag(Tab.tabBar)
+
+                page { textFieldTab }
+                    .tabItem { Label("Text field", systemImage: "character.cursor.ibeam") }
+                    .tag(Tab.textField)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -884,6 +895,33 @@ struct ContentView: View {
                     Button("Next") { modeTab = (modeTab + 1) % modeTabs.count }
                 }
             }
+        }
+    }
+
+    // MARK: Text field
+
+    private var emailIsInvalid: Bool { !email.isEmpty && !email.contains("@") }
+
+    private var textFieldTab: some View {
+        VStack(spacing: 16) {
+            LumenTextField("Email", text: $email, isInvalid: emailIsInvalid) {
+                passwordFocused = true
+            }
+            .frame(width: 320 * scale, height: max(60 * scale, 40))
+
+            LumenTextField("Password", text: $password, isSecure: true, isFocused: $passwordFocused) {
+                submitted = emailIsInvalid || email.isEmpty ? "Check the email" : "Signed in as \(email)"
+            }
+            .frame(width: 320 * scale, height: max(60 * scale, 40))
+
+            LumenTextField("Nickname", text: $nickname)
+                .frame(width: 320 * scale, height: max(60 * scale, 40))
+                .lumenStyle(Self.violetTabs)
+
+            LumenTextField("Search", text: $search)
+                .frame(width: 320 * scale, height: 44)
+
+            caption("Return in password", submitted)
         }
     }
 

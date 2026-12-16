@@ -1,4 +1,9 @@
 import XCTest
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 @testable import LumenUI
 
 /// Value handling of the controls: clamping, steps, ordering.
@@ -148,6 +153,46 @@ final class ValueTests: XCTestCase {
         bar.items = Fixtures.items
         bar.selectedIndex = 10
         XCTAssertEqual(bar.selectedIndex, Fixtures.items.count - 1)
+    }
+
+    func testTextFieldSyncsTextWithSystemField() throws {
+        try requireMetal()
+        let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))
+        field.text = "abc"
+        #if canImport(UIKit)
+        XCTAssertEqual(field.textField.text, "abc")
+        #else
+        XCTAssertEqual(field.textField.stringValue, "abc")
+        #endif
+        XCTAssertFalse(field.isFocused, "Not focused without a window")
+    }
+
+    func testTextFieldSecureEntryKeepsText() throws {
+        try requireMetal()
+        let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))
+        field.text = "secret"
+        field.isSecure = true
+        #if canImport(UIKit)
+        XCTAssertTrue(field.textField.isSecureTextEntry)
+        XCTAssertEqual(field.textField.text, "secret")
+        #else
+        XCTAssertTrue(field.textField is NSSecureTextField)
+        XCTAssertEqual(field.textField.stringValue, "secret")
+        XCTAssertTrue(field.textField.superview === field, "The replacement field is installed")
+        #endif
+        field.isSecure = false
+        #if canImport(AppKit) && !canImport(UIKit)
+        XCTAssertFalse(field.textField is NSSecureTextField)
+        #endif
+    }
+
+    func testTextFieldPlacesSystemFieldInsideChrome() throws {
+        try requireMetal()
+        let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))
+        _ = try field.renderOffscreen(size: CGSize(width: 280, height: 60), settleFrames: 0)
+        let frame = field.textField.frame
+        XCTAssertGreaterThan(frame.width, 200)
+        XCTAssertTrue(field.bounds.insetBy(dx: 5, dy: 5).contains(frame), "Text box \(frame) leaves the field")
     }
 
     func testEnvelopeIsClampedToLimits() throws {

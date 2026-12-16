@@ -28,6 +28,9 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenLiquidGauge` | Capsule or circle filled with liquid, optional device tilt (iOS) |
 | | `LumenRadialMenu` | Gooey petals that pop out from a centre button |
 | | `LumenTabBar` | Gooey bubble that flows between tabs |
+| | `LumenTextField` | Floating label, focus bloom, a light that follows the caret, error shake |
+
+The text field is the one control that is not pure Metal: the shader draws everything around the text, and a transparent system text field on top does the editing, so the keyboard, input methods, selection, autocorrect and VoiceOver behave as usual.
 
 Each control also has a platform view (`LumenKnobView`, `LumenSliderView`, …) for UIKit and AppKit, and its own shader file in `Shaders/`.
 

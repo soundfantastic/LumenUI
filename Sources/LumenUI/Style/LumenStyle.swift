@@ -36,6 +36,8 @@ public struct LumenStyle: Equatable, Sendable {
     /// "lumen_button_ripple_fragment". Point this at your own set to restyle all buttons.
     public var buttonFragmentPrefix = "lumen_button"
 
+    public var textFieldFragment = "lumen_text_field_fragment"
+
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
                 body: SIMD4<Float>,
