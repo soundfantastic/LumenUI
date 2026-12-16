@@ -22,7 +22,10 @@ fragment float4 lumen_color_wheel_fragment(LUVertexOut in [[stage_in]],
     float sweep = 0.75 * M_PI_F;
     float rc = 0.5 * (w.ringInner + w.ringOuter);
     float rw = 0.5 * (w.ringOuter - w.ringInner);
-    float fade = lu_edgeFade(p, u.size, 3.0);
+    float outer = 0.5 * min(u.size.x, u.size.y);
+    float len = length(p);
+    // Circular falloff: soft effects end on the inscribed circle, never at the view's edges.
+    float fade = 1.0 - smoothstep(w.ringOuter, outer - 0.5, len);
 
     float4 col = float4(0.0);
 
@@ -71,7 +74,8 @@ fragment float4 lumen_color_wheel_fragment(LUVertexOut in [[stage_in]],
     // Magnifier above the thumb: the wheel at 3x, crosshair in the middle
     if (w.loupe > 0.001) {
         float lr = tr * 2.6 * w.loupe;
-        float2 lc = tc + float2(0.0, tr * 3.6);
+        bool roomAbove = tc.y + tr * 3.6 + tr * 2.6 <= outer - 2.0;
+        float2 lc = tc + float2(0.0, roomAbove ? tr * 3.6 : -tr * 3.6);
         float2 lp = p - lc;
         float dLoupe = length(lp) - lr;
 

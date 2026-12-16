@@ -72,6 +72,13 @@ static inline float3 lu_hsv(float h, float s, float v) {
     return v - v * s * clamp(min(k, 4.0 - k), 0.0, 1.0);
 }
 
+// Fades a soft effect (glow, halo, shadow) to zero within `room` points
+// outside the shape that casts it. The effect keeps the shape's outline and
+// ends before the view edge, instead of being cut into a box.
+static inline float lu_glowFalloff(float outside, float room) {
+    return 1.0 - smoothstep(0.0, max(room, 0.5), max(outside, 0.0));
+}
+
 // 0 at the view edge, 1 at `width` points inside. Used to fade soft
 // effects (glow, halo, shadow) before they are clipped by the bounds.
 static inline float lu_edgeFade(float2 p, float2 size, float width) {

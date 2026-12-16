@@ -17,7 +17,6 @@ fragment float4 lumen_button_aurora_fragment(LUVertexOut in [[stage_in]],
     float r = min(b.cornerRadius, min(hs.x, hs.y));
     float dBox = lu_sdRoundBox(p, hs, r);
     float inside = lu_coverage(dBox);
-    float fade = lu_edgeFade(p, u.size, margin * 0.9);
 
     // Angle around the button (aspect-corrected so the light moves evenly)
     float2 q = p / max(hs, float2(1.0));
@@ -32,7 +31,8 @@ fragment float4 lumen_button_aurora_fragment(LUVertexOut in [[stage_in]],
     float4 col = float4(0.0);
 
     // Outer glow
-    float outer = exp(-max(dBox, 0.0) / 5.0) * step(0.0, dBox) * 0.55 * intensity * fade;
+    float outer = exp(-max(dBox, 0.0) / 5.0) * step(0.0, dBox) * 0.55 * intensity
+                * lu_glowFalloff(dBox, margin - 0.5);
     col = lu_over(col, light, saturate(outer) * dim);
 
     // Face

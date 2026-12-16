@@ -15,7 +15,6 @@ fragment float4 lumen_xypad_fragment(LUVertexOut in [[stage_in]],
     float corner = min(10.0, min(halfSize.x, halfSize.y) * 0.3);
     float puckR = u.radius;
     float2 inner = max(halfSize - puckR, float2(1.0));
-    float fade = lu_edgeFade(p, u.size, puckR * 0.6);
 
     float4 col = float4(0.0);
 
@@ -58,11 +57,11 @@ fragment float4 lumen_xypad_fragment(LUVertexOut in [[stage_in]],
     float r = puckR * (1.0 + 0.06 * u.hover - 0.08 * u.pressed);
 
     float halo = exp(-max(length(d) - r, 0.0) / (puckR * 0.55))
-               * (0.3 + 0.25 * u.hover + 0.4 * u.pressed) * dim * fade;
+               * (0.3 + 0.25 * u.hover + 0.4 * u.pressed) * dim * inside;
     col = lu_over(col, u.accentColor.rgb, halo * u.accentColor.a);
 
     float dShadow = lu_sdCircle(d + float2(0.0, r * 0.12), r);
-    float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.4, dShadow)) * 0.45 * fade;
+    float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.4, dShadow)) * 0.45 * inside;
     col = lu_over(col, float3(0.0), shadow);
 
     float dBody = lu_sdCircle(d, r);

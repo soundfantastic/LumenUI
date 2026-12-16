@@ -16,7 +16,6 @@ fragment float4 lumen_button_keycap_fragment(LUVertexOut in [[stage_in]],
     float r = min(b.cornerRadius, min(hs.x, hs.y));
     float travel = clamp(hs.y * 0.14, 2.0, 7.0);
     float depth = travel * (1.0 - 0.85 * u.pressed);
-    float fade = lu_edgeFade(p, u.size, 4.0);
 
     float4 col = float4(0.0);
 
@@ -51,7 +50,7 @@ fragment float4 lumen_button_keycap_fragment(LUVertexOut in [[stage_in]],
     float2 ledHalf = float2(hf.x * 0.32, max(1.5, hf.y * 0.07));
     float2 ledCenter = faceCenter + float2(0.0, -hf.y * 0.58);
     float dLed = lu_sdRoundBox(p - ledCenter, ledHalf, ledHalf.y);
-    float ledGlow = exp(-max(dLed, 0.0) / (ledHalf.y * 3.0)) * on * 0.7 * fade;
+    float ledGlow = exp(-max(dLed, 0.0) / (ledHalf.y * 3.0)) * on * 0.7 * lu_coverage(dWell);
     col = lu_over(col, b.fillColor.rgb, ledGlow * dim);
     float3 led = mix(b.fillColor.rgb * 0.18 + 0.03, mix(b.fillColor.rgb, float3(1.0), 0.2), on);
     col = lu_over(col, led, lu_coverage(dLed) * dim);

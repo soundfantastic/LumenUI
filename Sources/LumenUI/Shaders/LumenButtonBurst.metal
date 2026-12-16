@@ -38,13 +38,14 @@ fragment float4 lumen_button_burst_fragment(LUVertexOut in [[stage_in]],
     float dim = mix(0.45, 1.0, u.enabled);
     float R = 0.5 * min(u.size.x, u.size.y) * 0.58;
     float on = saturate(b.onAmount);
-    float fade = lu_edgeFade(p, u.size, R * 0.25);
+    float outer = 0.5 * min(u.size.x, u.size.y);
+    float fade = 1.0 - smoothstep(outer * 0.8, outer - 0.5, length(p));
 
     float4 col = float4(0.0);
 
     // Glow when on
     float dCircle = length(p) - R;
-    float glow = exp(-max(dCircle, 0.0) / (R * 0.3)) * 0.35 * on * fade;
+    float glow = exp(-max(dCircle, 0.0) / (R * 0.3)) * 0.35 * on * lu_glowFalloff(dCircle, outer - R);
     col = lu_over(col, b.fillColor.rgb, glow * dim);
 
     // Background disc

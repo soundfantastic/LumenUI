@@ -22,13 +22,14 @@ fragment float4 lumen_button_jelly_fragment(LUVertexOut in [[stage_in]],
 
     float r = min(b.cornerRadius * b.squashY, min(hs.x, hs.y));
     float dBox = lu_sdRoundBox(q, hs, r);
-    float fade = lu_edgeFade(p, u.size, 4.0);
 
     float4 col = float4(0.0);
 
     // Contact shadow
     float2 sq = float2(p.x / max(hs.x, 1.0), (p.y - bottom) / 3.0);
-    float shadow = exp(-dot(sq, sq) * 2.5) * 0.35 * fade;
+    float below = bottom + 0.5 * u.size.y;
+    float shadow = exp(-dot(sq, sq) * 2.5) * 0.35 * lu_glowFalloff(bottom - p.y, below - 0.5)
+                 * lu_glowFalloff(abs(p.x) - hs.x, 0.5 * u.size.x - hs.x);
     col = lu_over(col, float3(0.0), shadow);
 
     // Body with sheen and a highlight near the top

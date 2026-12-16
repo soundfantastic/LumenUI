@@ -49,7 +49,9 @@ fragment float4 lumen_knob_fragment(LUVertexOut in [[stage_in]],
     // Value arc + glow
     float dValue = lu_sdArc(p, ringR, ringW, -sweep, aValue);
     float glowGain = 0.35 + 0.35 * u.hover + 0.3 * u.pressed;
-    float glow = exp(-max(dValue, 0.0) / (R * 0.06)) * glowGain * valueOn * dim;
+    float glowRoom = R - (ringR + ringW);
+    float glow = exp(-max(dValue, 0.0) / (R * 0.06)) * glowGain * valueOn * dim
+               * lu_glowFalloff(dValue, glowRoom);
     col = lu_over(col, u.accentColor.rgb, glow * 0.6 * u.accentColor.a);
     col = lu_over(col, u.accentColor.rgb, lu_coverage(dValue) * valueOn * u.accentColor.a * dim);
 

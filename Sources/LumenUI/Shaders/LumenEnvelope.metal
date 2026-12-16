@@ -14,7 +14,6 @@ fragment float4 lumen_envelope_fragment(LUVertexOut in [[stage_in]],
     float2 halfSize = u.size * 0.5 - 1.0;
     float corner = min(10.0, min(halfSize.x, halfSize.y) * 0.3);
     float nodeR = u.radius;
-    float fade = lu_edgeFade(p, u.size, nodeR * 0.8);
 
     float left = env.area.x;
     float bottom = env.area.y;
@@ -69,7 +68,7 @@ fragment float4 lumen_envelope_fragment(LUVertexOut in [[stage_in]],
 
     // Glow + line
     float glow = exp(-max(dCurve - 1.0, 0.0) / (nodeR * 0.9)) * (0.3 + 0.15 * u.hover + 0.2 * u.pressed);
-    col = lu_over(col, u.accentColor.rgb, glow * u.accentColor.a * dim * fade * inside);
+    col = lu_over(col, u.accentColor.rgb, glow * u.accentColor.a * dim * inside);
     col = lu_over(col, u.accentColor.rgb, lu_coverage(dCurve - 1.1) * u.accentColor.a * dim);
 
     // Playhead
@@ -79,7 +78,7 @@ fragment float4 lumen_envelope_fragment(LUVertexOut in [[stage_in]],
         float dV = abs(p.x - ph.x) - 0.5;
         col = lu_over(col, u.accentColor.rgb, lu_coverage(dV) * 0.35 * underHead * dim);
         float dPh = length(p - ph);
-        float phGlow = exp(-max(dPh - nodeR * 0.45, 0.0) / (nodeR * 0.8)) * 0.7 * fade;
+        float phGlow = exp(-max(dPh - nodeR * 0.45, 0.0) / (nodeR * 0.8)) * 0.7 * inside;
         col = lu_over(col, u.accentColor.rgb, phGlow * dim);
         col = lu_over(col, float3(1.0), lu_coverage(dPh - nodeR * 0.4) * dim);
     }
@@ -97,12 +96,12 @@ fragment float4 lumen_envelope_fragment(LUVertexOut in [[stage_in]],
         float r = nodeR * (active ? (1.12 - 0.08 * u.pressed) : 0.9);
 
         if (active) {
-            float halo = exp(-max(length(d) - r, 0.0) / (nodeR * 0.6)) * (0.35 + 0.4 * u.pressed) * fade;
+            float halo = exp(-max(length(d) - r, 0.0) / (nodeR * 0.6)) * (0.35 + 0.4 * u.pressed) * inside;
             col = lu_over(col, u.accentColor.rgb, halo * u.accentColor.a * dim);
         }
 
         float dShadow = lu_sdCircle(d + float2(0.0, r * 0.12), r);
-        float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.4, dShadow)) * 0.4 * fade;
+        float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.4, dShadow)) * 0.4 * inside;
         col = lu_over(col, float3(0.0), shadow);
 
         float dBody = lu_sdCircle(d, r);

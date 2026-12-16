@@ -16,7 +16,8 @@ static inline float4 lu_slider(float2 p, constant LUControlUniforms &u, bool ver
     float tx = mix(x0, x1, value);
     float dim = mix(0.4, 1.0, u.enabled);
     float valueOn = smoothstep(0.0, 0.01, value);
-    float fade = lu_edgeFade(p, u.size, thumbR * 0.5);
+    float S = vertical ? u.size.x : u.size.y;
+    float fillRoom = 0.5 * S - w;
 
     float4 col = float4(0.0);
 
@@ -41,7 +42,8 @@ static inline float4 lu_slider(float2 p, constant LUControlUniforms &u, bool ver
     // Fill + glow
     float dFill = lu_sdSegment(q, float2(x0, 0.0), float2(tx, 0.0), w);
     float glowGain = 0.3 + 0.3 * u.hover + 0.3 * u.pressed;
-    float glow = exp(-max(dFill, 0.0) / (thumbR * 0.35)) * glowGain * valueOn * dim * fade;
+    float glow = exp(-max(dFill, 0.0) / (thumbR * 0.35)) * glowGain * valueOn * dim
+               * lu_glowFalloff(dFill, fillRoom);
     col = lu_over(col, u.accentColor.rgb, glow * 0.6 * u.accentColor.a);
     col = lu_over(col, u.accentColor.rgb, lu_coverage(dFill) * valueOn * u.accentColor.a * dim);
 
@@ -50,11 +52,14 @@ static inline float4 lu_slider(float2 p, constant LUControlUniforms &u, bool ver
     float2 d = p - c;
     float r = thumbR * (1.0 + 0.06 * u.hover - 0.08 * u.pressed);
 
-    float halo = exp(-max(length(d) - r, 0.0) / (thumbR * 0.35)) * (0.25 * u.hover + 0.35 * u.pressed) * dim * fade;
+    float thumbRoom = 0.5 * S - r;
+    float halo = exp(-max(length(d) - r, 0.0) / (thumbR * 0.35)) * (0.25 * u.hover + 0.35 * u.pressed) * dim
+               * lu_glowFalloff(length(d) - r, thumbRoom);
     col = lu_over(col, u.accentColor.rgb, halo * u.accentColor.a);
 
     float dShadow = lu_sdCircle(d + float2(0.0, r * 0.12), r);
-    float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.35, dShadow)) * 0.5 * fade;
+    float shadow = (1.0 - smoothstep(-r * 0.05, r * 0.35, dShadow)) * 0.5
+                 * lu_glowFalloff(dShadow, thumbRoom);
     col = lu_over(col, float3(0.0), shadow);
 
     float dBody = lu_sdCircle(d, r);

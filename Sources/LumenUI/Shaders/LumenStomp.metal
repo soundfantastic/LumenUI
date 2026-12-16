@@ -16,13 +16,15 @@ fragment float4 lumen_stomp_fragment(LUVertexOut in [[stage_in]],
     float total = 2.0 * Rb + 0.34 * Rb + 2.0 * rl;
     float2 ledCenter = float2(0.0, 0.5 * total - rl);
     float2 buttonCenter = float2(0.0, -0.5 * total + Rb);
-    float fade = lu_edgeFade(p, u.size, Rb * 0.25);
+    float ledRoom = min(0.5 * u.size.y - (ledCenter.y + rl), 0.5 * u.size.x - rl);
+    float buttonRoom = min(0.5 * u.size.x - Rb, (buttonCenter.y - Rb) + 0.5 * u.size.y);
 
     float4 col = float4(0.0);
 
     // LED glow + body
     float2 dl = p - ledCenter;
-    float ledGlow = exp(-max(length(dl) - rl, 0.0) / (rl * 1.4)) * on * 0.9 * dim * fade;
+    float ledGlow = exp(-max(length(dl) - rl, 0.0) / (rl * 1.4)) * on * 0.9 * dim
+                  * lu_glowFalloff(length(dl) - rl, ledRoom);
     col = lu_over(col, u.accentColor.rgb, ledGlow * u.accentColor.a);
 
     float dLed = lu_sdCircle(dl, rl);
@@ -37,7 +39,8 @@ fragment float4 lumen_stomp_fragment(LUVertexOut in [[stage_in]],
     // Button shadow
     float2 db = p - buttonCenter;
     float dShadow = lu_sdCircle(db + float2(0.0, Rb * 0.07), Rb);
-    float shadow = (1.0 - smoothstep(-Rb * 0.04, Rb * 0.3, dShadow)) * 0.5 * fade;
+    float shadow = (1.0 - smoothstep(-Rb * 0.04, Rb * 0.3, dShadow)) * 0.5
+                 * lu_glowFalloff(dShadow, buttonRoom);
     col = lu_over(col, float3(0.0), shadow);
 
     // Bezel (metal ring)
