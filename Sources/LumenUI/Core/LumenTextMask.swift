@@ -1,5 +1,5 @@
 import Foundation
-import Metal
+@preconcurrency import Metal
 import CoreText
 #if canImport(UIKit)
 import UIKit
@@ -32,7 +32,8 @@ final class LumenTextMask {
         }
     }
 
-    static let empty: MTLTexture? = {
+    /// Read-only after creation, so safe to share across threads.
+    nonisolated(unsafe) static let empty: MTLTexture? = {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: 1, height: 1,
                                                                   mipmapped: false)
         descriptor.usage = .shaderRead

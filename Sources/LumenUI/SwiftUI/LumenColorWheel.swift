@@ -46,6 +46,7 @@ public struct LumenColorWheel: View {
     }
 }
 
+@MainActor
 struct LumenColorWheelRepresentable {
     @Binding var selection: LumenHSB
     let label: String

@@ -62,6 +62,7 @@ public struct LumenXYPad: View {
     }
 }
 
+@MainActor
 struct LumenXYPadRepresentable {
     @Binding var x: Double
     @Binding var y: Double

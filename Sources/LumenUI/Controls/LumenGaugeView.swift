@@ -88,7 +88,8 @@ public final class LumenGaugeView: LumenControlView {
 
     deinit {
         #if os(iOS)
-        if usingMotion { Self.releaseMotion() }
+        // deinit is not on the main actor; release the shared motion manager there.
+        if usingMotion { Task { @MainActor in Self.releaseMotion() } }
         #endif
     }
 

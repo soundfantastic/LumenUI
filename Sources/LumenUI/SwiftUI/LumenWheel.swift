@@ -50,6 +50,7 @@ public struct LumenWheel: View {
     }
 }
 
+@MainActor
 struct LumenWheelRepresentable {
     @Binding var value: Double
     let label: String

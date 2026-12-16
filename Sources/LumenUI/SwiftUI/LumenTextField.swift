@@ -49,6 +49,7 @@ public struct LumenTextField: View {
     }
 }
 
+@MainActor
 struct LumenTextFieldRepresentable {
     @Binding var text: String
     let title: String
@@ -106,10 +107,10 @@ struct LumenTextFieldRepresentable {
         }
 
         // Focus changes from SwiftUI wait for the update pass to finish.
-        if let wanted = isFocused?.wrappedValue, wanted != view.isFocused {
+        if let wanted = isFocused?.wrappedValue, wanted != view.hasFocus {
             DispatchQueue.main.async { [weak view] in
                 MainActor.assumeIsolated {
-                    guard let view, view.isFocused != wanted else { return }
+                    guard let view, view.hasFocus != wanted else { return }
                     if wanted { view.focus() } else { view.unfocus() }
                 }
             }

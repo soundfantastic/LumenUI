@@ -357,10 +357,13 @@ extension LumenPopupButtonView {
         menuPanel = panel
 
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
-            MainActor.assumeIsolated {
-                guard let self, let menu = self.menuView, !menu.isClosing else { return event }
-                return self.handleMenuEvent(event, menu: menu)
+            // NSEvent is not Sendable, so the main-actor block only reports
+            // whether to pass the event on; the event itself never leaves here.
+            let passOn = MainActor.assumeIsolated { () -> Bool in
+                guard let self, let menu = self.menuView, !menu.isClosing else { return true }
+                return self.handleMenuEvent(event, menu: menu) != nil
             }
+            return passOn ? event : nil
         }
     }
 

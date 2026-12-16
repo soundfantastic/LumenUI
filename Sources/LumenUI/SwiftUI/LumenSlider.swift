@@ -58,6 +58,7 @@ public struct LumenSlider: View {
     }
 }
 
+@MainActor
 struct LumenSliderRepresentable {
     @Binding var value: Double
     let label: String

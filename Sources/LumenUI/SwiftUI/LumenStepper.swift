@@ -46,6 +46,7 @@ public struct LumenStepper: View {
     }
 }
 
+@MainActor
 struct LumenStepperRepresentable {
     @Binding var value: Double
     let label: String

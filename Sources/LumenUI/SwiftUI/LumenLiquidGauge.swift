@@ -44,6 +44,7 @@ public struct LumenLiquidGauge: View {
     }
 }
 
+@MainActor
 struct LumenGaugeRepresentable {
     let label: String
     let value: Double

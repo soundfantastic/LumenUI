@@ -57,6 +57,7 @@ public struct LumenRadialMenu: View {
     }
 }
 
+@MainActor
 struct LumenRadialMenuRepresentable {
     let label: String
     let items: [LumenRadialItem]

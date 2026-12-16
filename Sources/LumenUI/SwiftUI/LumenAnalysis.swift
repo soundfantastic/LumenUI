@@ -36,6 +36,7 @@ public struct LumenTuner: View {
     }
 }
 
+@MainActor
 struct LumenTunerRepresentable {
     let tuner: LumenTuner
     let style: LumenStyle
@@ -115,6 +116,7 @@ public struct LumenPadGrid: View {
     }
 }
 
+@MainActor
 struct LumenPadGridRepresentable {
     let grid: LumenPadGrid
     let style: LumenStyle
@@ -189,6 +191,7 @@ public struct LumenWaveformEditor: View {
     }
 }
 
+@MainActor
 struct LumenWaveformRepresentable {
     let editor: LumenWaveformEditor
     @Binding var selection: ClosedRange<Int>?
@@ -259,6 +262,7 @@ public struct LumenVectorscope: View {
     }
 }
 
+@MainActor
 struct LumenVectorscopeRepresentable {
     let scope: LumenVectorscope
     let style: LumenStyle

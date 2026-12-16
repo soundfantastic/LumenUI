@@ -129,7 +129,7 @@ final class LumenToastView: LumenControlView {
     /// Vertical offset from the rest position (negative is up), and speed.
     private var offset: CGFloat = 0
     private var velocity: CGFloat = 0
-    private var alpha: Float = 0
+    private var opacity: Float = 0
     private var leaving = false
     private var dismissedNotified = false
     private var elapsed: Double = 0
@@ -139,20 +139,20 @@ final class LumenToastView: LumenControlView {
     private var dragStartY: CGFloat = 0
     private var lastTime: CFTimeInterval = 0
 
-    private let mask = LumenTextMask()
+    private let textMask = LumenTextMask()
     private let icon = LumenIconAtlas()
 
     private var offscreenOffset: CGFloat { -(pill.maxY + 12) }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        mask.weight = 0.23
+        textMask.weight = 0.23
         setupPlatform()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        mask.weight = 0.23
+        textMask.weight = 0.23
         setupPlatform()
     }
 
@@ -181,7 +181,7 @@ final class LumenToastView: LumenControlView {
     func snapShown() {
         offset = 0
         velocity = 0
-        alpha = 1
+        opacity = 1
         leaving = false
     }
 
@@ -198,9 +198,9 @@ final class LumenToastView: LumenControlView {
         }
 
         if reduceMotion {
-            alpha += ((leaving ? 0 : 1) - alpha) * Float(min(dt * 10, 1))
-            if leaving && alpha < 0.01 { finish() }
-            return base || leaving || alpha < 0.999 || toast.duration > 0
+            opacity += ((leaving ? 0 : 1) - opacity) * Float(min(dt * 10, 1))
+            if leaving && opacity < 0.01 { finish() }
+            return base || leaving || opacity < 0.999 || toast.duration > 0
         }
 
         if !dragging {
@@ -217,15 +217,15 @@ final class LumenToastView: LumenControlView {
             }
         }
         let alphaTarget: Float = leaving ? 0 : 1
-        alpha += (alphaTarget - alpha) * Float(1 - exp(-dt * (leaving ? 8 : 14)))
+        opacity += (alphaTarget - opacity) * Float(1 - exp(-dt * (leaving ? 8 : 14)))
 
         pressAmount += ((dragging ? 1 : 0) - pressAmount) * Float(1 - exp(-dt * 20))
 
-        if leaving && (offset < offscreenOffset + 4 || alpha < 0.02) {
+        if leaving && (offset < offscreenOffset + 4 || opacity < 0.02) {
             finish()
         }
         // Keep drawing while moving, and every frame for the countdown line.
-        let settled = !leaving && !dragging && abs(velocity) < 1 && abs(offset) < 0.2 && alpha > 0.999
+        let settled = !leaving && !dragging && abs(velocity) < 1 && abs(offset) < 0.2 && opacity > 0.999
         if settled && toast.duration <= 0 {
             offset = 0
             velocity = 0
@@ -257,7 +257,7 @@ final class LumenToastView: LumenControlView {
     override func encodeUniforms(_ encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
         super.encodeUniforms(encoder, time: time)
         let scale = bounds.width > 0 ? metalLayer.drawableSize.width / bounds.width : 1
-        mask.update(text: toast.message, fontSize: Self.fontSize, scale: scale)
+        textMask.update(text: toast.message, fontSize: Self.fontSize, scale: scale)
         icon.update(symbols: [toast.symbol], cellSize: Self.iconSize, scale: scale)
 
         let halfW = bounds.width * 0.5
@@ -272,7 +272,7 @@ final class LumenToastView: LumenControlView {
 
         let iconCenter = CGPoint(x: pill.minX + 16 + Self.iconSize * 0.5, y: center.y)
         let textX = iconCenter.x + Self.iconSize * 0.5 + 10
-        let maskSize = mask.size
+        let maskSize = textMask.size
         var info = LUToastInfo(
             pill: SIMD4<Float>(Float(center.x - halfW), Float(halfH - center.y),
                                Float(pill.width), Float(pill.height)),
@@ -283,15 +283,15 @@ final class LumenToastView: LumenControlView {
             iconCenter: SIMD2<Float>(Float(iconCenter.x - halfW), Float(halfH - iconCenter.y)),
             iconSize: Float(Self.iconSize),
             progress: toast.duration > 0 ? Float(max(0, 1 - elapsed / toast.duration)) : -1,
-            appear: alpha,
+            appear: opacity,
             hasIcon: icon.texture != nil ? 1 : 0,
-            hasText: mask.texture != nil ? 1 : 0,
+            hasText: textMask.texture != nil ? 1 : 0,
             cornerRadius: Float(pill.height * 0.5),
             pressed: pressAmount,
             padding: 0
         )
         encoder.setFragmentBytes(&info, length: MemoryLayout<LUToastInfo>.stride, index: 1)
-        encoder.setFragmentTexture(mask.texture ?? LumenTextMask.empty, index: 0)
+        encoder.setFragmentTexture(textMask.texture ?? LumenTextMask.empty, index: 0)
         encoder.setFragmentTexture(icon.texture ?? LumenTextMask.empty, index: 1)
     }
 

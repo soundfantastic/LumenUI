@@ -475,7 +475,7 @@ final class ValueTests: XCTestCase {
         #else
         XCTAssertEqual(field.textField.stringValue, "abc")
         #endif
-        XCTAssertFalse(field.isFocused, "Not focused without a window")
+        XCTAssertFalse(field.hasFocus, "Not focused without a window")
     }
 
     func testTextFieldSecureEntryKeepsText() throws {

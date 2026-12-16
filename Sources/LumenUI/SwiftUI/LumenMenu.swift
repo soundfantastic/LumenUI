@@ -64,6 +64,7 @@ public struct LumenPicker: View {
     }
 }
 
+@MainActor
 struct LumenPopupButtonRepresentable {
     let title: String
     let items: [LumenMenuItem]

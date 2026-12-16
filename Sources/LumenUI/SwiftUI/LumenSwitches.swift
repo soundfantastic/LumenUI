@@ -62,6 +62,7 @@ public struct LumenStompButton: View {
     }
 }
 
+@MainActor
 struct LumenSwitchRepresentable {
     @Binding var isOn: Bool
     let label: String

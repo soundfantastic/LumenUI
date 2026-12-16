@@ -42,6 +42,7 @@ public struct LumenTabBar: View {
     }
 }
 
+@MainActor
 struct LumenTabBarRepresentable {
     @Binding var selection: Int
     let label: String

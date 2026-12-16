@@ -30,6 +30,7 @@ public struct LumenSegmentedPicker: View {
     }
 }
 
+@MainActor
 struct LumenSegmentedRepresentable {
     @Binding var selection: Int
     let label: String

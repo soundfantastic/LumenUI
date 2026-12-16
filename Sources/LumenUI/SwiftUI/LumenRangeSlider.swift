@@ -67,6 +67,7 @@ public struct LumenRangeSlider: View {
     }
 }
 
+@MainActor
 struct LumenRangeSliderRepresentable {
     @Binding var lower: Double
     @Binding var upper: Double

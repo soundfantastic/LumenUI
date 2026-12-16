@@ -49,6 +49,7 @@ public struct LumenKnob: View {
     }
 }
 
+@MainActor
 struct LumenKnobRepresentable {
     @Binding var value: Double
     let label: String

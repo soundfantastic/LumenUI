@@ -59,7 +59,7 @@ public final class LumenTextFieldView: LumenControlView {
     public var onSubmit: (() -> Void)?
     public var onFocusChange: ((Bool) -> Void)?
 
-    public private(set) var isFocused = false
+    public private(set) var hasFocus = false
 
     /// The system text field that does the editing.
     public private(set) var textField: LumenPlatformTextField
@@ -164,7 +164,7 @@ public final class LumenTextFieldView: LumenControlView {
     }
 
     public func unfocus() {
-        guard isFocused else { return }
+        guard hasFocus else { return }
         #if canImport(UIKit)
         textField.resignFirstResponder()
         #else
@@ -173,8 +173,8 @@ public final class LumenTextFieldView: LumenControlView {
     }
 
     private func setFocused(_ focused: Bool) {
-        guard focused != isFocused else { return }
-        isFocused = focused
+        guard focused != hasFocus else { return }
+        hasFocus = focused
         #if canImport(AppKit) && !canImport(UIKit)
         if let selectionObserver {
             NotificationCenter.default.removeObserver(selectionObserver)
@@ -271,7 +271,7 @@ public final class LumenTextFieldView: LumenControlView {
 
     /// Caret rect in centered, y-up points, while editing.
     private func caretRect() -> CGRect? {
-        guard isFocused else { return nil }
+        guard hasFocus else { return nil }
         #if canImport(UIKit)
         guard let range = textField.selectedTextRange else { return nil }
         let r = textField.convert(textField.caretRect(for: range.end), to: self)
@@ -322,7 +322,7 @@ public final class LumenTextFieldView: LumenControlView {
         textField.tintColor = color(style.accent)
         #else
         // The field editor is shared by the window, so only tint it while ours.
-        if isFocused, let editor = textField.currentEditor() as? NSTextView {
+        if hasFocus, let editor = textField.currentEditor() as? NSTextView {
             editor.insertionPointColor = color(style.accent)
         }
         #endif
@@ -349,8 +349,8 @@ public final class LumenTextFieldView: LumenControlView {
             shakeStart = time
         }
 
-        let focusTarget: Float = isFocused ? 1 : 0
-        let floatTarget: Float = floats && (isFocused || !text.isEmpty) ? 1 : 0
+        let focusTarget: Float = hasFocus ? 1 : 0
+        let floatTarget: Float = floats && (hasFocus || !text.isEmpty) ? 1 : 0
         let visibleTarget: Float = floats || text.isEmpty ? 1 : 0
         let invalidTarget: Float = isInvalid ? 1 : 0
 
@@ -494,7 +494,7 @@ extension LumenTextFieldView: UITextFieldDelegate, UIGestureRecognizerDelegate {
     }
 
     @objc private func handleTap() {
-        if isEnabled && !isFocused { focus() }
+        if isEnabled && !hasFocus { focus() }
     }
 
     @objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
@@ -530,6 +530,7 @@ extension LumenTextFieldView: UITextFieldDelegate, UIGestureRecognizerDelegate {
 #else
 /// Text fields that report when they gain keyboard focus. AppKit only tells
 /// the delegate when typing begins, not when the field is focused.
+@MainActor
 private protocol LumenFocusReporting: AnyObject {
     var onFocus: (() -> Void)? { get set }
 }
@@ -579,7 +580,7 @@ extension LumenTextFieldView: NSTextFieldDelegate {
 
     private func applySecure() {
         let old = textField
-        let wasFocused = isFocused
+        let wasFocused = hasFocus
         let replacement = Self.makeField(secure: isSecure)
         replacement.stringValue = old.stringValue
         replacement.isEnabled = old.isEnabled

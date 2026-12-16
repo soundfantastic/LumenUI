@@ -42,6 +42,7 @@ public struct LumenPiano: View {
     }
 }
 
+@MainActor
 struct LumenPianoRepresentable {
     let piano: LumenPiano
     let style: LumenStyle
@@ -107,6 +108,7 @@ public struct LumenEQ: View {
     }
 }
 
+@MainActor
 struct LumenEQRepresentable {
     @Binding var bands: [LumenEQBand]
     let source: LumenScopeSource?
@@ -175,6 +177,7 @@ public struct LumenSequencer: View {
     }
 }
 
+@MainActor
 struct LumenSequencerRepresentable {
     @Binding var pattern: [[LumenStep]]
     let rows: [String]
@@ -244,6 +247,7 @@ public struct LumenFretboard: View {
     }
 }
 
+@MainActor
 struct LumenFretboardRepresentable {
     let board: LumenFretboard
     let style: LumenStyle

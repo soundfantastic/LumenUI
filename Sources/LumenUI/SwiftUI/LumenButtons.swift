@@ -149,6 +149,7 @@ public struct LumenKeycap: View {
 
 // MARK: - Shared representable
 
+@MainActor
 struct LumenButtonRepresentable {
     struct Configuration {
         var variant: LumenButtonView.Variant

@@ -71,6 +71,7 @@ public struct LumenListRow: View {
     }
 }
 
+@MainActor
 struct LumenListRowRepresentable {
     let title: String
     let subtitle: String?

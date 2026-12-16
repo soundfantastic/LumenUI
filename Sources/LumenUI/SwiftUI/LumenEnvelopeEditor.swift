@@ -57,6 +57,7 @@ public struct LumenEnvelopeEditor: View {
     }
 }
 
+@MainActor
 struct LumenEnvelopeRepresentable {
     @Binding var envelope: LumenEnvelope
     let label: String

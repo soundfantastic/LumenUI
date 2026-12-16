@@ -87,6 +87,7 @@ public struct LumenMeter: View {
     }
 }
 
+@MainActor
 struct LumenMeterRepresentable {
     let label: String
     let source: LumenMeterSource?

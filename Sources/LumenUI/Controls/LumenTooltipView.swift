@@ -77,7 +77,7 @@ final class LumenTooltipView: LumenControlView {
     private var target: Float = 0
     private var hiddenNotified = true
     private var lastTime: CFTimeInterval = 0
-    private let mask = LumenTextMask()
+    private let textMask = LumenTextMask()
 
     var isHiding: Bool { target == 0 }
 
@@ -127,12 +127,12 @@ final class LumenTooltipView: LumenControlView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        mask.weight = 0.23
+        textMask.weight = 0.23
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        mask.weight = 0.23
+        textMask.weight = 0.23
     }
 
     func show() {
@@ -181,11 +181,11 @@ final class LumenTooltipView: LumenControlView {
     override func encodeUniforms(_ encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
         super.encodeUniforms(encoder, time: time)
         let scale = bounds.width > 0 ? metalLayer.drawableSize.width / bounds.width : 1
-        mask.update(text: text, fontSize: Self.fontSize, scale: scale)
+        textMask.update(text: text, fontSize: Self.fontSize, scale: scale)
 
         let halfW = bounds.width * 0.5
         let halfH = bounds.height * 0.5
-        let maskSize = mask.size
+        let maskSize = textMask.size
         let textRect = SIMD4<Float>(Float(bubble.minX + Self.paddingX - 2 - halfW),
                                     Float(halfH - bubble.midY - maskSize.height * 0.5),
                                     Float(maskSize.width), Float(maskSize.height))
@@ -199,9 +199,9 @@ final class LumenTooltipView: LumenControlView {
             cornerRadius: Float(min(8, bubble.height * 0.5)),
             arrowWidth: Float(Self.arrowWidth),
             arrowHeight: Float(Self.arrowHeight),
-            hasText: mask.texture != nil ? 1 : 0
+            hasText: textMask.texture != nil ? 1 : 0
         )
         encoder.setFragmentBytes(&info, length: MemoryLayout<LUTooltipInfo>.stride, index: 1)
-        encoder.setFragmentTexture(mask.texture ?? LumenTextMask.empty, index: 0)
+        encoder.setFragmentTexture(textMask.texture ?? LumenTextMask.empty, index: 0)
     }
 }

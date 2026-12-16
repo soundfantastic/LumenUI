@@ -58,6 +58,7 @@ public struct LumenScope: View {
     }
 }
 
+@MainActor
 struct LumenScopeRepresentable {
     let label: String
     let source: LumenScopeSource

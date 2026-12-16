@@ -40,6 +40,7 @@ public struct LumenProgressRing: View {
     }
 }
 
+@MainActor
 struct LumenProgressRingRepresentable {
     let label: String
     let value: Double?
