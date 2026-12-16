@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -58,6 +58,10 @@ struct ContentView: View {
     @State private var muted = false
     @State private var soloed = true
 
+    @State private var timeRange = 1
+    @State private var mediaKind = 0
+    @State private var appearance = 1
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
@@ -68,6 +72,7 @@ struct ContentView: View {
     @State private var gridWheels = [0.0, 0.5, -0.5, 0.25]
     @State private var gridKeys = [false, true]
     @State private var gridIcons = [true, false]
+    @State private var gridSegments = [0, 2]
     @State private var gridEnvelopes = [LumenEnvelope(attack: 0.05, decay: 0.4, sustain: 0.6, release: 0.6),
                                         LumenEnvelope(attack: 0.6, decay: 0.8, sustain: 0.35, release: 1.2)]
 
@@ -122,6 +127,10 @@ struct ContentView: View {
                 page { buttonsTab }
                     .tabItem { Label("Buttons", systemImage: "hand.tap") }
                     .tag(Tab.buttons)
+
+                page { segmentedTab }
+                    .tabItem { Label("Segmented", systemImage: "rectangle.split.3x1") }
+                    .tag(Tab.segmented)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -570,6 +579,40 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Segmented
+
+    private var segmentedTab: some View {
+        let ranges = ["Day", "Week", "Month"]
+        let kinds = ["All", "Music", "Podcasts", "Books"]
+        let modes = ["Light", "Dark"]
+
+        return VStack(spacing: 26) {
+            VStack(spacing: 10) {
+                LumenSegmentedPicker("Range", selection: $timeRange, titles: ranges)
+                    .frame(width: 280 * scale, height: 40 * scale)
+                HStack(spacing: 10) {
+                    Button("Previous") { timeRange = (timeRange + ranges.count - 1) % ranges.count }
+                    Button("Next") { timeRange = (timeRange + 1) % ranges.count }
+                }
+                caption("Range", ranges[timeRange])
+            }
+
+            VStack(spacing: 10) {
+                LumenSegmentedPicker("Library", selection: $mediaKind, titles: kinds)
+                    .frame(width: 360 * scale, height: 44 * scale)
+                    .lumenStyle(.neon)
+                caption("Library", "slide across to scrub · " + kinds[mediaKind])
+            }
+
+            VStack(spacing: 10) {
+                LumenSegmentedPicker("Appearance", selection: $appearance, titles: modes)
+                    .frame(width: 180 * scale, height: 36 * scale)
+                    .lumenStyle(.ember)
+                caption("Appearance", modes[appearance])
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -705,7 +748,17 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons")
+                HStack(spacing: 12) {
+                    ForEach(gridSegments.indices, id: \.self) { index in
+                        LumenSegmentedPicker("Grid picker \(index + 1)",
+                                             selection: animatedIndex($gridSegments[index], wave(t, index * 13, speed: 0.5), count: 3),
+                                             titles: ["A", "B", "C"])
+                            .frame(width: 150, height: 30)
+                            .lumenStyle(gridStyles[(index + 2) % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -722,6 +775,11 @@ struct ContentView: View {
     private func animated(_ binding: Binding<Double>, _ value: Double?) -> Binding<Double> {
         guard let value else { return binding }
         return .constant(value)
+    }
+
+    private func animatedIndex(_ binding: Binding<Int>, _ value: Double?, count: Int) -> Binding<Int> {
+        guard let value else { return binding }
+        return .constant(min(Int(value * Double(count)), count - 1))
     }
 
     private func animated(_ binding: Binding<Bool>, _ value: Double?) -> Binding<Bool> {

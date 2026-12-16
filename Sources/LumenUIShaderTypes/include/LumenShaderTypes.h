@@ -116,4 +116,19 @@ typedef struct {
     float padding;
 } LUButtonInfo;
 
+// Segmented control state (buffer 1). Titles are one mask (texture 0)
+// covering `textRect`. Positions in points, centered, y up.
+typedef struct {
+    simd_float4 textRect;      // x, y (bottom-left), width, height of the title mask
+    simd_float4 pill;          // left x, right x, half height, 0
+    simd_float4 inkColor;      // titles over the pill
+    simd_float4 textColor;     // titles over the track
+    int segmentCount;
+    int hoverIndex;            // -1 = none
+    float segmentWidth;
+    float inset;               // gap between track and pill
+    float hasText;
+    float padding[3];
+} LUSegmentedInfo;
+
 #endif
