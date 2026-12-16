@@ -38,6 +38,10 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenListRow` | Icon tile, subtitle, accessories, press ripple, selection bar, swipe actions, grouped corners |
 | | `LumenStepper` | −/+ with a rolling value, accelerating hold-to-repeat, a bump at the limits |
 | | `LumenTextField` | Floating label, focus bloom, a light that follows the caret, error shake |
+| **Analysis** | `LumenTuner` | Strobe tuner: stripes drift with the cents error and stand still in tune, chromatic or per string |
+| | `LumenPadGrid` | Up to 64 pads lit by velocity and pressure, halos, ripples through neighbours, pulsing loops |
+| | `LumenWaveformEditor` | Peak and RMS from a min/max summary, zoom to single samples, selection, loop, playhead |
+| | `LumenVectorscope` | Phosphor goniometer with persistence and bloom, phase-correlation meter (`LumenStereoSource`) |
 
 The text field is the one control that is not pure Metal: the shader draws everything around the text, and a transparent system text field on top does the editing, so the keyboard, input methods, selection, autocorrect and VoiceOver behave as usual.
 

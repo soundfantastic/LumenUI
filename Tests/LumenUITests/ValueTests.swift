@@ -361,6 +361,74 @@ final class ValueTests: XCTestCase {
         XCTAssertNil(board.position(of: 30), "Below the lowest string")
     }
 
+    func testTunerFindsNearestTargetAndCents() throws {
+        try requireMetal()
+        let tuner = LumenTunerView(frame: .zero)
+        tuner.targets = [40, 45, 50, 55, 59, 64]
+        tuner.frequency = 110 * pow(2, -12.0 / 1200)
+        XCTAssertEqual(tuner.note, 45, "A2 string")
+        XCTAssertEqual(tuner.cents, -12, accuracy: 0.01)
+        XCTAssertFalse(tuner.isInTune)
+        tuner.frequency = 440 * pow(2, 1.0 / 1200)
+        tuner.targets = []
+        XCTAssertEqual(tuner.note, 69, "Chromatic A4")
+        XCTAssertTrue(tuner.isInTune)
+        tuner.frequency = nil
+        XCTAssertNil(tuner.note)
+        XCTAssertEqual(LumenTunerView.name(of: 61), "C♯4")
+    }
+
+    func testPadGridHitTesting() throws {
+        try requireMetal()
+        let grid = LumenPadGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
+        grid.columns = 4
+        grid.rows = 4
+        let center = grid.pad(at: CGPoint(x: 30, y: 30))
+        XCTAssertEqual(center?.pad, 0, "Top-left pad")
+        let edge = grid.pad(at: CGPoint(x: 230, y: 200))
+        XCTAssertEqual(edge?.pad, 15, "Bottom-right pad")
+        XCTAssertGreaterThan(center?.velocity ?? 0, edge?.velocity ?? 1, "Center hits are louder")
+        XCTAssertNil(grid.pad(at: CGPoint(x: 1, y: 1)), "Outside the grid")
+        grid.columns = 8
+        grid.rows = 12
+        XCTAssertEqual(grid.rows, 8, "At most 64 pads")
+    }
+
+    func testWaveformZoomKeepsAnchor() throws {
+        try requireMetal()
+        let view = LumenWaveformView(frame: CGRect(x: 0, y: 0, width: 404, height: 160))
+        view.samples = Fixtures.waveformSamples
+        view.zoomToFit()
+        XCTAssertEqual(view.samplesPerPoint, 24_000.0 / 400, accuracy: 1e-6)
+        let anchor = view.sample(atX: 150)
+        view.zoom(by: 4, around: 150)
+        XCTAssertEqual(view.samplesPerPoint, 15, accuracy: 1e-6)
+        XCTAssertEqual(view.sample(atX: 150), anchor, accuracy: 1e-6)
+        view.zoom(by: 1e6, around: 150)
+        XCTAssertEqual(view.samplesPerPoint, 1.0 / 8, accuracy: 1e-9, "Zoom stops at 8 points per sample")
+    }
+
+    func testVectorscopeCorrelation() {
+        let x: [Float] = (0..<512).map { Float(sin(Double($0) * 0.05)) }
+        XCTAssertEqual(LumenVectorscopeView.correlation(left: x, right: x) ?? 0, 1, accuracy: 1e-5)
+        XCTAssertEqual(LumenVectorscopeView.correlation(left: x, right: x.map { -$0 }) ?? 0, -1, accuracy: 1e-5)
+        XCTAssertNil(LumenVectorscopeView.correlation(left: [0, 0], right: [0, 0]))
+        let mono = LumenVectorscopeView.point(left: 0.5, right: 0.5)
+        XCTAssertEqual(mono.x, 0, accuracy: 1e-6, "Mono plots straight up")
+        XCTAssertGreaterThan(mono.y, 0)
+    }
+
+    func testStereoSourceReadsOnlyNewPairs() {
+        let source = LumenStereoSource()
+        source.push(left: [1, 2, 3], right: [4, 5, 6])
+        let first = source.read(since: 0)
+        XCTAssertEqual(first.left, [1, 2, 3])
+        source.push(left: [7], right: [8])
+        let second = source.read(since: first.written)
+        XCTAssertEqual(second.left, [7])
+        XCTAssertEqual(second.right, [8])
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

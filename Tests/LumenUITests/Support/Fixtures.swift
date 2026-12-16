@@ -272,7 +272,44 @@ enum Fixtures {
             v.isInvalid = true
             return v
         },
+        ControlFixture(name: "tuner", size: CGSize(width: 320, height: 170)) {
+            let v = prepare(LumenTunerView(frame: .zero))
+            v.targets = [40, 45, 50, 55, 59, 64]
+            v.frequency = 110 * pow(2, 6.0 / 1200)
+            return v
+        },
+        ControlFixture(name: "pad-grid", size: CGSize(width: 240, height: 240)) {
+            let v = prepare(LumenPadGridView(frame: .zero))
+            v.titles = ["Kick", "Snare", "Hat", "Open", "Clap", "Tom", "", "Ride"]
+            v.states = [.loaded, .loaded, .loaded, .playing, .loaded, .loaded, .empty, .loaded]
+            return v
+        },
+        ControlFixture(name: "waveform", size: CGSize(width: 360, height: 160)) {
+            let v = prepare(LumenWaveformView(frame: .zero))
+            v.samples = Fixtures.waveformSamples
+            v.selection = 6000...14000
+            v.isLooping = true
+            v.playhead = 9000
+            return v
+        },
+        ControlFixture(name: "vectorscope", size: CGSize(width: 220, height: 240)) {
+            let v = prepare(LumenVectorscopeView(frame: .zero))
+            let source = LumenStereoSource()
+            let n = 2048
+            let left = (0..<n).map { Float(sin(Double($0) * 0.031) * 0.6) }
+            let right = (0..<n).map { Float(sin(Double($0) * 0.031 + 0.6) * 0.5) }
+            source.push(left: left, right: right)
+            v.source = source
+            return v
+        },
     ]
+
+    /// Decaying tones, deterministic.
+    static let waveformSamples: [Float] = (0..<24_000).map { i in
+        let t = Double(i % 6000) / 48_000
+        let hit = Double(i / 6000)
+        return Float(sin(2 * .pi * (110 + 55 * hit) * t) * exp(-t * 18) * 0.9)
+    }
 
     static let menuItems = [
         LumenMenuItem("Duplicate", systemImage: "plus.square.on.square"),

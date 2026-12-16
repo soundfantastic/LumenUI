@@ -46,6 +46,10 @@ public struct LumenStyle: Equatable, Sendable {
     public var eqFragment = "lumen_eq_fragment"
     public var sequencerFragment = "lumen_sequencer_fragment"
     public var fretboardFragment = "lumen_fretboard_fragment"
+    public var tunerFragment = "lumen_tuner_fragment"
+    public var padGridFragment = "lumen_pad_grid_fragment"
+    public var waveformFragment = "lumen_waveform_fragment"
+    public var vectorscopeFragment = "lumen_vectorscope_fragment"
 
     /// Success toasts.
     public var successColor = SIMD4<Float>(0.30, 0.85, 0.52, 1)

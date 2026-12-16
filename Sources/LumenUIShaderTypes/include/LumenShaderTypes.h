@@ -418,4 +418,59 @@ typedef struct {
     float nutWidth;
 } LUFretboardInfo;
 
+// Strobe tuner. Rects: lower-left x, y, width, height (centered points, y up).
+typedef struct {
+    simd_float4 strobe;
+    simd_float4 noteRect;
+    simd_float4 centsRect;
+    simd_float4 tuneColor;     // color when in tune
+    float offset;              // strobe travel, points
+    float cents;               // smoothed, -50...50
+    float inTune;              // 0...1
+    float signal;              // 0...1, fades out without pitch
+    float hasNote;
+    float hasCents;
+    float padding[2];
+} LUTunerInfo;
+
+// Pad grid. Pad i = row * columns + column, row 0 at the top.
+#define LU_PAD_MAX 64
+#define LU_PAD_RIPPLES 8
+
+typedef struct {
+    simd_float4 pads[LU_PAD_MAX];          // glow, pressure, state (0 empty, 1 loaded, 2 playing), down
+    simd_float4 ripples[LU_PAD_RIPPLES];   // column, row, age in seconds (negative: none), strength
+    simd_float4 grid;                      // lower-left x, y, width, height
+    simd_float2 cell;                      // title atlas cell, points
+    int columns;
+    int rows;
+    float gap;
+    float textCells;
+    float hasTitles;
+    float titleScale;
+} LUPadGridInfo;
+
+// Waveform editor. Columns (min, max, rms, unused) come in buffer(2).
+typedef struct {
+    simd_float4 area;                      // lower-left x, y, width, height
+    simd_float4 selection;                 // start x, end x, has selection, looping
+    simd_float4 labelRect;
+    float playheadX;                       // below -1e4: none
+    int columns;
+    float columnWidth;                     // points per column
+    float hasLabels;
+    float amplitudeScale;
+    float padding[3];
+} LUWaveformInfo;
+
+// Vectorscope. The phosphor image is texture(0), labels texture(1).
+typedef struct {
+    simd_float4 scope;                     // center x, center y, radius, unused
+    simd_float4 labelRect;
+    float correlation;                     // -1...1
+    float hasLabels;
+    float meterY;
+    float meterWidth;
+} LUVectorscopeInfo;
+
 #endif

@@ -131,3 +131,43 @@ final class DemoSignal {
         return Array(samples[start..<min(start + length, samples.count)])
     }
 }
+
+/// Synthetic stereo for the vectorscope demo: a wide pad of detuned voices
+/// whose stereo width breathes, folding to mono and, every 12 s, briefly
+/// out of phase so the correlation meter swings negative.
+final class DemoStereo {
+    let source = LumenStereoSource()
+
+    private let sampleRate = 48_000.0
+    private var startTime: Double?
+    private var rendered = 0
+
+    func update(time: Double) {
+        let start = startTime ?? time
+        startTime = start
+        let target = Int((time - start) * sampleRate)
+        // Catch up at most 100 ms (after a pause), as an audio tap would.
+        let count = min(max(target - rendered, 0), 4800)
+        rendered = target
+        guard count > 0 else { return }
+
+        var left = [Float](repeating: 0, count: count)
+        var right = [Float](repeating: 0, count: count)
+        let voices: [(freq: Double, pan: Double)] = [(220, -0.8), (277.2, 0.7), (329.6, -0.3), (440.5, 0.4), (110, 0)]
+        for n in 0..<count {
+            let t = Double(target - count + n) / sampleRate
+            let width = 0.5 + 0.5 * sin(t * 0.6)
+            let flip = t.truncatingRemainder(dividingBy: 12) > 10.5 ? -1.0 : 1.0
+            var l = 0.0, r = 0.0
+            for voice in voices {
+                let s = sin(2 * .pi * voice.freq * t + voice.pan * 2) * 0.16
+                let pan = voice.pan * width
+                l += s * (1 - pan) * 0.7
+                r += s * (1 + pan) * 0.7
+            }
+            left[n] = Float(l)
+            right[n] = Float(r * flip)
+        }
+        source.push(left: left, right: right)
+    }
+}

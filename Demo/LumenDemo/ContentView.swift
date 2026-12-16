@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, instruments, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, instruments, analysis, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -37,6 +37,13 @@ struct ContentView: View {
     @State private var sequencerPlaying = true
     @State private var fretNote = "Tap or strum the strings"
     @State private var strum: Set<Int> = []
+    @State private var stereo = DemoStereo()
+    @State private var tunerRunning = true
+    @State private var padNote = "Tap the pads"
+    @State private var padsDemo = true
+    @State private var waveSelection: ClosedRange<Int>? = 36_000...84_000
+    @State private var waveLooping = true
+    @State private var waveSeek: (sample: Int, time: Double)?
     @State private var presetRow = 1
     @State private var listMessage = "Tap a row"
     @State private var inbox = ContentView.inboxSeed
@@ -281,6 +288,10 @@ struct ContentView: View {
                 page { instrumentsTab }
                     .tabItem { Label("Instruments", systemImage: "pianokeys") }
                     .tag(Tab.instruments)
+
+                page { analysisTab }
+                    .tabItem { Label("Analysis", systemImage: "waveform.path.ecg") }
+                    .tag(Tab.analysis)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -1256,6 +1267,103 @@ struct ContentView: View {
                             }
                             caption("Fretboard, A minor pentatonic", fretNote)
                         }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    // MARK: Analysis
+
+    private static let padTitles = ["Kick", "Snare", "Clap", "Hat", "Tom 1", "Tom 2", "Rim", "Open",
+                                    "Bass", "Chord", "Stab", "", "Vox", "FX", "Loop A", "Loop B"]
+
+    /// Decaying plucks, 3 s at 48 kHz.
+    private static let waveSamples: [Float] = {
+        let rate = 48_000.0
+        let notes: [(start: Double, freq: Double)] = [(0, 110), (0.5, 146.8), (0.75, 164.8), (1.0, 220),
+                                                      (1.5, 196), (2.0, 130.8), (2.5, 98)]
+        return (0..<144_000).map { i in
+            let t = Double(i) / rate
+            var s = 0.0
+            for note in notes where t >= note.start {
+                let age = t - note.start
+                s += (sin(2 * .pi * note.freq * age) + 0.35 * sin(4 * .pi * note.freq * age)) * exp(-age * 5)
+            }
+            return Float(s * 0.45)
+        }
+    }()
+
+    /// A string being tuned: each one starts up to 30 cents off and settles,
+    /// then the signal drops for a moment before the next string.
+    private func tunerFrequency(_ t: Double) -> Double? {
+        guard tunerRunning else { return nil }
+        let segment = 4.0
+        let index = Int(t / segment) % LumenTuner.guitar.count
+        let local = t.truncatingRemainder(dividingBy: segment)
+        guard local < 3.4 else { return nil }
+        let start = [28.0, -22, 17, -30, 12, -18][index]
+        let cents = start * exp(-local * 1.4) + sin(t * 9) * 0.6
+        let midi = Double(LumenTuner.guitar[index]) + cents / 100
+        return 440 * pow(2, (midi - 69) / 12)
+    }
+
+    private func wavePlayhead(_ t: Double) -> Int {
+        let rate = 48_000.0
+        let origin = waveSeek ?? (0, 0)
+        var position = Double(origin.sample) + (t - origin.time) * rate
+        if waveLooping, let loop = waveSelection, loop.count > 1, position >= Double(loop.lowerBound) {
+            position = Double(loop.lowerBound) + (position - Double(loop.lowerBound)).truncatingRemainder(dividingBy: Double(loop.count))
+        } else {
+            position = position.truncatingRemainder(dividingBy: Double(Self.waveSamples.count))
+        }
+        return Int(position)
+    }
+
+    private var analysisTab: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let _ = stereo.update(time: t)
+            let step = Int(t * 8)
+            ScrollView {
+                VStack(spacing: 24) {
+                    VStack(spacing: 6) {
+                        Toggle("Signal", isOn: $tunerRunning)
+                            .fixedSize()
+                        LumenTuner(frequency: tunerFrequency(t), targets: LumenTuner.guitar)
+                            .frame(width: 360 * scale, height: 160 * scale)
+                        caption("Strobe tuner, guitar strings", "Stripes drift left when flat, right when sharp, and stop in tune")
+                    }
+
+                    VStack(spacing: 6) {
+                        Toggle("Pattern", isOn: $padsDemo)
+                            .fixedSize()
+                        LumenPadGrid(columns: 4, rows: 4, titles: Self.padTitles, empty: [11], playing: [14],
+                                     flash: padsDemo ? LumenPadFlash(pad: [0, 3, 1, 3, 0, 3, 1, 7][step % 8],
+                                                                     velocity: step % 2 == 0 ? 1 : 0.6, id: step) : nil,
+                                     onPadDown: { pad, velocity in
+                                         padNote = "\(Self.padTitles[pad].isEmpty ? "Empty" : Self.padTitles[pad]), velocity \(Int(velocity * 127))"
+                                     })
+                            .frame(width: 280 * scale, height: 280 * scale)
+                        caption("Pad grid", padNote)
+                    }
+
+                    VStack(spacing: 6) {
+                        Toggle("Loop selection", isOn: $waveLooping)
+                            .fixedSize()
+                        LumenWaveformEditor(samples: Self.waveSamples, selection: $waveSelection, isLooping: waveLooping,
+                                            playhead: wavePlayhead(t)) { sample in
+                            waveSeek = (sample, t)
+                        }
+                        .frame(width: 460 * scale, height: 150 * scale)
+                        caption("Waveform editor", "Drag to select · drag the handles · click to seek · pinch or wheel to zoom")
+                    }
+
+                    VStack(spacing: 6) {
+                        LumenVectorscope(source: stereo.source)
+                            .frame(width: 240 * scale, height: 260 * scale)
+                        caption("Vectorscope", "Width breathes; every 12 s the right channel flips phase")
                     }
                 }
                 .frame(maxWidth: .infinity)
