@@ -1,0 +1,74 @@
+import SwiftUI
+import simd
+
+/// Colors (sRGB, straight alpha) and shader names used by Lumen controls.
+public struct LumenStyle: Equatable, Sendable {
+    public var accent: SIMD4<Float>
+    public var track: SIMD4<Float>
+    public var body: SIMD4<Float>
+    public var knobFragment: String
+
+    public init(accent: SIMD4<Float>,
+                track: SIMD4<Float>,
+                body: SIMD4<Float>,
+                knobFragment: String = "lumen_knob_fragment") {
+        self.accent = accent
+        self.track = track
+        self.body = body
+        self.knobFragment = knobFragment
+    }
+
+    public init(accent: Color,
+                track: Color,
+                body: Color,
+                knobFragment: String = "lumen_knob_fragment") {
+        self.init(accent: Self.rgba(accent),
+                  track: Self.rgba(track),
+                  body: Self.rgba(body),
+                  knobFragment: knobFragment)
+    }
+
+    static func rgba(_ color: Color) -> SIMD4<Float> {
+        let resolved = color.resolve(in: EnvironmentValues())
+        return SIMD4<Float>(resolved.red, resolved.green, resolved.blue, resolved.opacity)
+    }
+}
+
+public extension LumenStyle {
+    static let `default` = LumenStyle(
+        accent: SIMD4<Float>(0.33, 0.67, 1.00, 1.0),
+        track: SIMD4<Float>(1.00, 1.00, 1.00, 0.12),
+        body: SIMD4<Float>(0.20, 0.21, 0.24, 1.0)
+    )
+
+    static let neon = LumenStyle(
+        accent: SIMD4<Float>(0.20, 1.00, 0.75, 1.0),
+        track: SIMD4<Float>(0.20, 1.00, 0.75, 0.12),
+        body: SIMD4<Float>(0.08, 0.09, 0.11, 1.0)
+    )
+
+    static let ember = LumenStyle(
+        accent: SIMD4<Float>(1.00, 0.45, 0.15, 1.0),
+        track: SIMD4<Float>(1.00, 1.00, 1.00, 0.10),
+        body: SIMD4<Float>(0.17, 0.13, 0.12, 1.0)
+    )
+}
+
+// MARK: - SwiftUI environment
+
+private struct LumenStyleKey: EnvironmentKey {
+    static let defaultValue = LumenStyle.default
+}
+
+public extension EnvironmentValues {
+    var lumenStyle: LumenStyle {
+        get { self[LumenStyleKey.self] }
+        set { self[LumenStyleKey.self] = newValue }
+    }
+}
+
+public extension View {
+    func lumenStyle(_ style: LumenStyle) -> some View {
+        environment(\.lumenStyle, style)
+    }
+}
