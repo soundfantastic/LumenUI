@@ -85,7 +85,7 @@ public final class LumenWheelView: LumenControlView {
     // MARK: Values
 
     private var span: Double { range.upperBound - range.lowerBound }
-    private var center: Double { range.lowerBound + span * 0.5 }
+    private var centerValue: Double { range.lowerBound + span * 0.5 }
 
     private func clamp(_ v: Double) -> Double {
         min(max(v, range.lowerBound), range.upperBound)
@@ -126,7 +126,7 @@ public final class LumenWheelView: LumenControlView {
     private func resetToDefault() {
         guard isEnabled else { return }
         switch mode {
-        case .pitchBend: setValueFromUser(center)
+        case .pitchBend: setValueFromUser(centerValue)
         case .modulation: if let defaultValue { setValueFromUser(defaultValue) }
         }
     }
@@ -152,10 +152,10 @@ public final class LumenWheelView: LumenControlView {
         lastTime = time
 
         let k = reduceMotion ? 1 : 1 - exp(-dt * 14)
-        setValueFromUser(value + (center - value) * k)
+        setValueFromUser(value + (centerValue - value) * k)
 
-        if abs(center - value) <= max(span * 0.001, 1e-9) {
-            setValueFromUser(center)
+        if abs(centerValue - value) <= max(span * 0.001, 1e-9) {
+            setValueFromUser(centerValue)
             springing = false
             lastTime = 0
             return base
