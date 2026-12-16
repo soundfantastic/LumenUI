@@ -473,4 +473,45 @@ typedef struct {
     float meterWidth;
 } LUVectorscopeInfo;
 
+// Text. Glyph outlines become signed distance fields in a shared atlas
+// (compute), and text masks are drawn from it (render). Atlas units are
+// "reference pixels": 64 per em.
+#define LU_GLYPH_EM 64.0
+#define LU_GLYPH_SPREAD 8.0
+
+typedef struct {
+    simd_uint2 origin;          // atlas texel of the cell's top-left
+    simd_uint2 size;            // cell size in texels
+    unsigned int firstSegment;  // into the segment buffer (float4: x0, y0, x1, y1, cell texels, y down)
+    unsigned int segmentCount;
+} LUGlyphJob;
+
+typedef struct {
+    simd_float4 rect;           // target pixels: x, y (top-down), width, height
+    simd_float4 uv;             // atlas: u0, v0, u1, v1
+    float pixelsPerUnit;        // target pixels per reference pixel
+    float padding[3];
+} LUGlyphQuad;
+
+// Vectorscope phosphor (compute). Samples are float2 (left, right).
+typedef struct {
+    float gain;
+    float weight;              // brightness per sample
+    float decay;               // per frame
+    unsigned int count;        // samples this frame
+    unsigned int resolution;   // phosphor grid is resolution x resolution
+    float padding[3];
+} LUPhosphorInfo;
+
+// Waveform column summaries (compute): column c covers samples
+// start + startFraction + c * span ..< + span.
+typedef struct {
+    unsigned int start;
+    float startFraction;
+    float span;
+    unsigned int columns;
+    unsigned int sampleCount;
+    float padding[3];
+} LUWaveformColumnsInfo;
+
 #endif

@@ -43,6 +43,8 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenWaveformEditor` | Peak and RMS from a min/max summary, zoom to single samples, selection, loop, playhead |
 | | `LumenVectorscope` | Phosphor goniometer with persistence and bloom, phase-correlation meter (`LumenStereoSource`) |
 
+Text is drawn by Metal too. Core Text only shapes it (which glyphs, where) and hands over the glyph outlines; a compute kernel turns each outline into a signed distance field in a shared atlas, and a render pass draws the labels from it. Vectorscope persistence and waveform column summaries also run as compute kernels. Two things are not Metal: SF Symbols, which are drawn once into an icon atlas by the system because Apple offers no outline access to them, and the text field described next.
+
 The text field is the one control that is not pure Metal: the shader draws everything around the text, and a transparent system text field on top does the editing, so the keyboard, input methods, selection, autocorrect and VoiceOver behave as usual.
 
 Each control also has a platform view (`LumenKnobView`, `LumenSliderView`, …) for UIKit and AppKit, and its own shader file in `Shaders/`.
@@ -141,7 +143,8 @@ Sources/
     │   ├── LumenFrameScheduler  one display link, on-demand rendering, one command buffer per frame
     │   ├── LumenMetalView       CAMetalLayer-backed UIView / NSView base
     │   ├── LumenControlView     style, enabled, animated pressed / hover
-    │   ├── LumenTextMask        Core Text → texture for labels
+    │   ├── LumenGlyphs          glyph outlines → GPU distance-field atlas → text masks
+    │   ├── LumenTextMask        text masks for labels (drawn by LumenGlyphs)
     │   └── LumenIconAtlas       SF Symbols → texture atlas
     ├── Controls/                platform views: gestures, hit testing, animation, accessibility
     ├── SwiftUI/                 SwiftUI wrappers + LumenDemoView preview

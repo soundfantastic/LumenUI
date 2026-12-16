@@ -117,14 +117,6 @@ public final class LumenProgressRingView: LumenControlView {
 
     // MARK: Digit atlas
 
-    private static func digitFont(size: CGFloat) -> CTFont {
-        #if canImport(UIKit)
-        return UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold) as CTFont
-        #else
-        return NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold) as CTFont
-        #endif
-    }
-
     private func updateAtlasIfNeeded(fontSize: CGFloat, scale: CGFloat) {
         if let key = atlasKey, abs(key.fontSize - fontSize) < 0.25, key.scale == scale, atlas != nil {
             return
@@ -132,27 +124,13 @@ public final class LumenProgressRingView: LumenControlView {
         atlasKey = (fontSize, scale)
 
         // '%' is drawn smaller so every glyph fits the same digit-width cell.
-        func attributes(size: CGFloat) -> [NSAttributedString.Key: Any] {
-            [NSAttributedString.Key(kCTFontAttributeName as String): Self.digitFont(size: size),
-             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)]
+        let lines = Self.atlasCharacters.map { character in
+            LumenTextLine(String(character), font: LumenFont(size: character == "%" ? fontSize * 0.68 : fontSize,
+                                                             weight: 0.3, monospacedDigits: true))
         }
-
-        var lines: [CTLine] = []
-        var widths: [CGFloat] = []
-        var ascent: CGFloat = 0
-        var descent: CGFloat = 0
-        for character in Self.atlasCharacters {
-            let size = character == "%" ? fontSize * 0.68 : fontSize
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(character),
-                                                                           attributes: attributes(size: size)))
-            var a: CGFloat = 0
-            var d: CGFloat = 0
-            var l: CGFloat = 0
-            widths.append(CGFloat(CTLineGetTypographicBounds(line, &a, &d, &l)))
-            ascent = max(ascent, a)
-            descent = max(descent, d)
-            lines.append(line)
-        }
+        let widths = lines.map(\.width)
+        let ascent = lines.map(\.ascent).max() ?? 0
+        let descent = lines.map(\.descent).max() ?? 0
 
         let cellWidth = ceil(widths.max() ?? fontSize) + 1
         let cellHeight = ceil(ascent + descent) + 2
@@ -163,37 +141,15 @@ public final class LumenProgressRingView: LumenControlView {
         let pixelWidth = pixelCellWidth * Self.atlasCharacters.count
         guard pixelWidth > 0, pixelHeight > 0 else { return }
 
-        var pixels = [UInt8](repeating: 0, count: pixelWidth * pixelHeight)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress, width: pixelWidth, height: pixelHeight,
-                                          bitsPerComponent: 8, bytesPerRow: pixelWidth,
-                                          space: CGColorSpaceCreateDeviceGray(),
-                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
-            context.setAllowsAntialiasing(true)
-            context.setShouldAntialias(true)
-            context.setAllowsFontSmoothing(false)
-            context.setShouldSmoothFonts(false)
-            context.scaleBy(x: scale, y: scale)
-            context.textMatrix = .identity
-
-            let cellStep = CGFloat(pixelCellWidth) / scale
-            for (index, line) in lines.enumerated() {
-                let x = CGFloat(index) * cellStep + (cellStep - widths[index]) * 0.5
-                context.textPosition = CGPoint(x: x, y: descent + 1)
-                CTLineDraw(line, context)
-            }
-            return true
+        let cellStep = CGFloat(pixelCellWidth) / scale
+        let height = CGFloat(pixelHeight) / scale
+        let draws = lines.enumerated().map { index, line in
+            LumenTextDraw(line: line, x: CGFloat(index) * cellStep + (cellStep - widths[index]) * 0.5,
+                          baseline: height - descent - 1)
         }
-        guard drawn else { return }
-
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm,
-                                                                  width: pixelWidth, height: pixelHeight,
-                                                                  mipmapped: false)
-        descriptor.usage = .shaderRead
-        atlas = LumenRenderer.shared.device.makeTexture(descriptor: descriptor)
-        atlas?.replace(region: MTLRegionMake2D(0, 0, pixelWidth, pixelHeight), mipmapLevel: 0,
-                       withBytes: pixels, bytesPerRow: pixelWidth)
-        cellSize.width = CGFloat(pixelCellWidth) / scale
+        atlas = LumenGlyphCache.shared.renderMask(draws, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
+                                                  scale: scale, reusing: atlas)
+        cellSize.width = cellStep
     }
 
     // MARK: Rendering

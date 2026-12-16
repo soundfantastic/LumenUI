@@ -29,12 +29,14 @@ public final class LumenVectorscopeView: LumenControlView {
 
     static let resolution = 192
 
-    private var intensity = [Float](repeating: 0, count: resolution * resolution)
-    private var pixels = [UInt8](repeating: 0, count: resolution * resolution)
+    // GPU state: persistent intensity, this frame's fixed-point hits, and
+    // the tone-mapped image the fragment shader samples.
+    private var intensity: MTLBuffer?
+    private var accumulator: MTLBuffer?
     private var phosphor: MTLTexture?
     private var readPosition = 0
     private var lastTime: CFTimeInterval = 0
-    private var active = false
+    private var lastSignalTime: CFTimeInterval = 0
     private let labels = LumenTextMask()
 
     public override init(frame: CGRect) {
@@ -66,51 +68,66 @@ public final class LumenVectorscopeView: LumenControlView {
         SIMD2<Float>((right - left) * 0.7071, (left + right) * 0.7071)
     }
 
-    /// Decays the image, splats the new samples, returns whether anything is lit.
-    func accumulate(left: [Float], right: [Float], dt: Double) -> Bool {
+    private func makeResources() -> Bool {
+        if phosphor != nil { return true }
+        let device = LumenRenderer.shared.device
         let n = Self.resolution
-        let decay = Float(exp(-dt / max(persistence, 0.01)))
-        var lit = false
-        for i in 0..<intensity.count {
-            intensity[i] *= decay
-            if intensity[i] < 0.002 { intensity[i] = 0 } else { lit = true }
-        }
-        if !left.isEmpty {
-            // Brightness per sample, so busy signals do not just saturate.
-            let weight = min(Float(n * n) * 0.02 / Float(left.count), 0.6)
-            let half = Float(n) * 0.5
-            for i in 0..<min(left.count, right.count) {
-                let p = Self.point(left: left[i] * gain, right: right[i] * gain)
-                let x = half + p.x * (half - 1) - 0.5
-                let y = half - p.y * (half - 1) - 0.5
-                let x0 = Int(x.rounded(.down)), y0 = Int(y.rounded(.down))
-                guard x0 >= 0, y0 >= 0, x0 < n - 1, y0 < n - 1 else { continue }
-                let fx = x - Float(x0), fy = y - Float(y0)
-                let base = y0 * n + x0
-                intensity[base] += weight * (1 - fx) * (1 - fy)
-                intensity[base + 1] += weight * fx * (1 - fy)
-                intensity[base + n] += weight * (1 - fx) * fy
-                intensity[base + n + 1] += weight * fx * fy
-            }
-            lit = true
-        }
-        return lit
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: n, height: n, mipmapped: false)
+        descriptor.usage = [.shaderRead, .shaderWrite]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor),
+              let intensity = device.makeBuffer(length: n * n * MemoryLayout<Float>.stride, options: .storageModeShared),
+              let accumulator = device.makeBuffer(length: n * n * MemoryLayout<UInt32>.stride, options: .storageModeShared)
+        else { return false }
+        memset(intensity.contents(), 0, intensity.length)
+        memset(accumulator.contents(), 0, accumulator.length)
+        self.intensity = intensity
+        self.accumulator = accumulator
+        phosphor = texture
+        return true
     }
 
-    private func upload() {
+    /// Fades the phosphor, splats the new samples and redraws the image, on
+    /// the GPU. Committed at once, ahead of the frame that shows it.
+    private func runPhosphor(left: [Float], right: [Float], dt: Double) {
+        guard makeResources(), let intensity, let accumulator, let phosphor,
+              let splat = try? LumenRenderer.shared.computePipeline("lumen_phosphor_splat"),
+              let resolve = try? LumenRenderer.shared.computePipeline("lumen_phosphor_resolve"),
+              let commandBuffer = LumenRenderer.shared.commandQueue.makeCommandBuffer(),
+              let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
+        commandBuffer.label = "Lumen.vectorscope"
         let n = Self.resolution
-        if phosphor == nil {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: n, height: n, mipmapped: false)
-            descriptor.usage = .shaderRead
-            phosphor = LumenRenderer.shared.device.makeTexture(descriptor: descriptor)
+        let count = min(left.count, right.count)
+        var info = LUPhosphorInfo()
+        info.gain = gain
+        // Brightness per sample, so busy signals do not just saturate.
+        info.weight = count > 0 ? min(Float(n * n) * 0.02 / Float(count), 0.6) : 0
+        info.decay = Float(exp(-dt / max(persistence, 0.01)))
+        info.count = UInt32(count)
+        info.resolution = UInt32(n)
+
+        if count > 0 {
+            var pairs = [SIMD2<Float>](repeating: .zero, count: count)
+            for i in 0..<count { pairs[i] = SIMD2<Float>(left[i], right[i]) }
+            if let samples = LumenRenderer.shared.device.makeBuffer(bytes: pairs, length: count * MemoryLayout<SIMD2<Float>>.stride,
+                                                                     options: .storageModeShared) {
+                encoder.setComputePipelineState(splat)
+                encoder.setBuffer(samples, offset: 0, index: 0)
+                encoder.setBuffer(accumulator, offset: 0, index: 1)
+                encoder.setBytes(&info, length: MemoryLayout<LUPhosphorInfo>.stride, index: 2)
+                encoder.dispatchThreadgroups(MTLSize(width: (count + 63) / 64, height: 1, depth: 1),
+                                             threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+            }
         }
-        for i in 0..<intensity.count {
-            pixels[i] = UInt8(min(max(1 - exp(-intensity[i] * 1.5), 0), 1) * 255)
-        }
-        pixels.withUnsafeBytes { raw in
-            phosphor?.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0,
-                              withBytes: raw.baseAddress!, bytesPerRow: n)
-        }
+        encoder.setComputePipelineState(resolve)
+        encoder.setBuffer(intensity, offset: 0, index: 0)
+        encoder.setBuffer(accumulator, offset: 0, index: 1)
+        encoder.setBytes(&info, length: MemoryLayout<LUPhosphorInfo>.stride, index: 2)
+        encoder.setTexture(phosphor, index: 0)
+        encoder.dispatchThreadgroups(MTLSize(width: (n + 15) / 16, height: (n + 15) / 16, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
     }
 
     // MARK: Animation
@@ -129,10 +146,13 @@ public final class LumenVectorscopeView: LumenControlView {
         if let c = Self.correlation(left: left, right: right) {
             correlation += (c - correlation) * Float(1 - exp(-dt * 6))
         }
-        active = accumulate(left: left, right: right, dt: dt)
-        upload()
-        // Keep polling the source while one is attached.
-        return base || active || source != nil
+        if !left.isEmpty { lastSignalTime = time }
+        // Keep running while a source is attached, or until the trace has faded.
+        let fading = time - lastSignalTime < persistence * 8
+        if source != nil || fading || phosphor == nil {
+            runPhosphor(left: left, right: right, dt: dt)
+        }
+        return base || source != nil || fading
     }
 
     // MARK: Rendering
@@ -146,7 +166,7 @@ public final class LumenVectorscopeView: LumenControlView {
 
     public override func encodeUniforms(_ encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
         super.encodeUniforms(encoder, time: time)
-        if phosphor == nil { upload() }
+        if phosphor == nil { runPhosphor(left: [], right: [], dt: 0) }
         let scale = bounds.width > 0 ? metalLayer.drawableSize.width / bounds.width : 1
         let g = scopeGeometry
         let cx = bounds.width * 0.5 + g.center.x
@@ -167,7 +187,7 @@ public final class LumenVectorscopeView: LumenControlView {
         info.meterY = Float(g.meterY)
         info.meterWidth = Float(g.meterWidth)
         encoder.setFragmentBytes(&info, length: MemoryLayout<LUVectorscopeInfo>.stride, index: 1)
-        encoder.setFragmentTexture(phosphor, index: 0)
+        encoder.setFragmentTexture(phosphor ?? LumenTextMask.empty, index: 0)
         encoder.setFragmentTexture(labels.texture ?? LumenTextMask.empty, index: 1)
     }
 

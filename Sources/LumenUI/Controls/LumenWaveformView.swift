@@ -9,8 +9,9 @@ import AppKit
 
 /// A waveform editor drawn by a Metal shader: peak and RMS layers, a
 /// selection or loop with handles, and a playhead. Zooms smoothly from the
-/// whole file down to single samples: the view keeps a min/max/RMS summary
-/// of the samples and sends the GPU one entry per pixel column.
+/// whole file down to single samples: the samples live in a GPU buffer and
+/// a compute kernel sums them up per pixel column (min, max, RMS) whenever
+/// the view moves.
 ///
 /// Drag to select, drag a handle to adjust, click or tap to move the
 /// playhead. Zoom with pinch (trackpad or touch) or the mouse wheel; scroll
@@ -19,7 +20,7 @@ public final class LumenWaveformView: LumenControlView {
 
     /// Mono samples, -1...1.
     public var samples: [Float] = [] {
-        didSet { buildSummary(); zoomToFit() }
+        didSet { uploadSamples(); zoomToFit() }
     }
 
     public var sampleRate: Double = 48_000 { didSet { setNeedsRender() } }
@@ -46,10 +47,7 @@ public final class LumenWaveformView: LumenControlView {
 
     static let maxColumns = 4096
 
-    // Summary levels: level k holds blocks of 4^(k+1) samples.
-    private var mins: [[Float]] = []
-    private var maxs: [[Float]] = []
-    private var squares: [[Float]] = []
+    private var sampleBuffer: MTLBuffer?
     private var columnBuffer: MTLBuffer?
     private var columnCount = 0
     private var columnsDirty = true
@@ -74,61 +72,13 @@ public final class LumenWaveformView: LumenControlView {
         setupPlatform()
     }
 
-    // MARK: Summary
+    // MARK: Samples
 
-    private func buildSummary() {
-        mins = []; maxs = []; squares = []
-        var currentMin = samples
-        var currentMax = samples
-        var currentSq = samples.map { $0 * $0 }
-        while currentMin.count > 4 {
-            let n = (currentMin.count + 3) / 4
-            var nextMin = [Float](repeating: 0, count: n)
-            var nextMax = [Float](repeating: 0, count: n)
-            var nextSq = [Float](repeating: 0, count: n)
-            for i in 0..<n {
-                let lo = i * 4
-                let hi = min(lo + 4, currentMin.count)
-                var mn = Float.greatestFiniteMagnitude, mx = -Float.greatestFiniteMagnitude, sq: Float = 0
-                for j in lo..<hi {
-                    mn = min(mn, currentMin[j]); mx = max(mx, currentMax[j]); sq += currentSq[j]
-                }
-                nextMin[i] = mn; nextMax[i] = mx; nextSq[i] = sq
-            }
-            mins.append(nextMin); maxs.append(nextMax); squares.append(nextSq)
-            currentMin = nextMin; currentMax = nextMax; currentSq = nextSq
-        }
+    private func uploadSamples() {
+        sampleBuffer = samples.isEmpty ? nil
+            : LumenRenderer.shared.device.makeBuffer(bytes: samples, length: samples.count * MemoryLayout<Float>.stride,
+                                                     options: .storageModeShared)
         columnsDirty = true
-    }
-
-    /// Min, max and RMS of samples a ..< b.
-    private func summary(_ a: Double, _ b: Double) -> SIMD4<Float> {
-        let count = samples.count
-        guard count > 0 else { return .zero }
-        let lo = min(max(Int(a.rounded(.down)), 0), count - 1)
-        let hi = min(max(Int(b.rounded(.up)), lo + 1), count)
-        let span = hi - lo
-        var mn = Float.greatestFiniteMagnitude, mx = -Float.greatestFiniteMagnitude, sq: Float = 0, n = 0
-        var level = -1
-        var block = 1
-        while level + 1 < mins.count && block * 4 * 2 <= span {
-            level += 1
-            block *= 4
-        }
-        if level < 0 {
-            // Few samples per column: read them directly, joined to the next
-            // sample so zoomed-in waveforms stay continuous.
-            for i in lo..<min(hi + 1, count) {
-                let v = samples[i]
-                mn = min(mn, v); mx = max(mx, v); sq += v * v; n += 1
-            }
-        } else {
-            for i in (lo / block)..<min((hi + block - 1) / block, mins[level].count) {
-                mn = min(mn, mins[level][i]); mx = max(mx, maxs[level][i]); sq += squares[level][i]
-                n += block
-            }
-        }
-        return SIMD4<Float>(mn, mx, (sq / Float(max(n, 1))).squareRoot(), 0)
     }
 
     // MARK: Viewing
@@ -236,21 +186,42 @@ public final class LumenWaveformView: LumenControlView {
 
     // MARK: Rendering
 
+    /// Recomputes the column summaries on the GPU when the view moved.
+    /// Committed at once, ahead of the frame that draws them.
     private func updateColumns(scale: CGFloat) {
         let count = min(max(Int(area.width * scale), 1), Self.maxColumns)
         if columnBuffer == nil {
             columnBuffer = LumenRenderer.shared.device.makeBuffer(length: Self.maxColumns * MemoryLayout<SIMD4<Float>>.stride,
-                                                                  options: .storageModeShared)
+                                                                  options: .storageModePrivate)
         }
-        guard let buffer = columnBuffer, columnsDirty || count != columnCount else { return }
+        guard let columnBuffer, columnsDirty || count != columnCount else { return }
+        guard let sampleBuffer, !samples.isEmpty else {
+            columnCount = 0
+            return
+        }
+        guard let pipeline = try? LumenRenderer.shared.computePipeline("lumen_waveform_columns"),
+              let commandBuffer = LumenRenderer.shared.commandQueue.makeCommandBuffer(),
+              let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
         columnCount = count
         columnsDirty = false
-        let pointer = buffer.contents().bindMemory(to: SIMD4<Float>.self, capacity: Self.maxColumns)
-        let span = Double(area.width) * samplesPerPoint / Double(count)
-        for c in 0..<count {
-            let a = visibleStart + Double(c) * span
-            pointer[c] = a >= Double(samples.count) ? .zero : summary(a, a + span)
-        }
+
+        let start = max(visibleStart, 0).rounded(.down)
+        var info = LUWaveformColumnsInfo()
+        info.start = UInt32(start)
+        info.startFraction = Float(visibleStart - start)
+        info.span = Float(Double(area.width) * samplesPerPoint / Double(count))
+        info.columns = UInt32(count)
+        info.sampleCount = UInt32(samples.count)
+
+        commandBuffer.label = "Lumen.waveformColumns"
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBuffer(sampleBuffer, offset: 0, index: 0)
+        encoder.setBuffer(columnBuffer, offset: 0, index: 1)
+        encoder.setBytes(&info, length: MemoryLayout<LUWaveformColumnsInfo>.stride, index: 2)
+        encoder.dispatchThreadgroups(MTLSize(width: (count + 63) / 64, height: 1, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+        commandBuffer.commit()
     }
 
     private func seconds(_ s: Int) -> String {

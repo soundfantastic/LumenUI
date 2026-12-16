@@ -82,6 +82,19 @@ public final class LumenRenderer: @unchecked Sendable {
         }
     }
 
+    private var computePipelines: [String: MTLComputePipelineState] = [:]
+
+    /// A compute pipeline for a kernel in the registered libraries, cached.
+    func computePipeline(_ kernel: String) throws -> MTLComputePipelineState {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = computePipelines[kernel] { return cached }
+        guard let function = function(named: kernel) else { throw LumenError.functionNotFound(kernel) }
+        let state = try device.makeComputePipelineState(function: function)
+        computePipelines[kernel] = state
+        return state
+    }
+
     /// Names of every function in the registered libraries.
     var functionNames: [String] {
         lock.lock()

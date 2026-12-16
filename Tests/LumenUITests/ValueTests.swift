@@ -429,6 +429,43 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(second.right, [8])
     }
 
+    func testTextIsShapedAndOutlined() throws {
+        let line = LumenTextLine("Hi", font: LumenFont(size: 20))
+        XCTAssertEqual(line.glyphs.count, 2)
+        XCTAssertGreaterThan(line.width, 10)
+        XCTAssertGreaterThan(line.glyphs[1].position.x, line.glyphs[0].position.x)
+        let glyph = line.glyphs[0]
+        let outline = try XCTUnwrap(LumenGlyphCache.outline(font: glyph.font, glyph: glyph.key.glyph, size: 20))
+        XCTAssertGreaterThanOrEqual(outline.segments.count, 4, "H has at least one closed contour")
+        let space = LumenTextLine(" ", font: LumenFont(size: 20)).glyphs[0]
+        XCTAssertNil(LumenGlyphCache.outline(font: space.font, glyph: space.key.glyph, size: 20), "Spaces have no outline")
+    }
+
+    /// Draws an "I" with the Metal text passes and reads the mask back.
+    func testTextMaskIsDrawnOnTheGPU() throws {
+        try requireMetal()
+        let renderer = LumenRenderer.shared
+        let line = LumenTextLine("I", font: LumenFont(size: 40, weight: 0.4))
+        let mask = try XCTUnwrap(LumenGlyphCache.shared.renderMask([LumenTextDraw(line: line, x: 10, baseline: 50)],
+                                                                   pixelWidth: 64, pixelHeight: 64, scale: 1))
+        let buffer = try XCTUnwrap(renderer.device.makeBuffer(length: 64 * 64, options: .storageModeShared))
+        let commandBuffer = try XCTUnwrap(renderer.commandQueue.makeCommandBuffer())
+        let blit = try XCTUnwrap(commandBuffer.makeBlitCommandEncoder())
+        blit.copy(from: mask, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+                  sourceSize: MTLSize(width: 64, height: 64, depth: 1), to: buffer, destinationOffset: 0,
+                  destinationBytesPerRow: 64, destinationBytesPerImage: 64 * 64)
+        blit.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+
+        let pixels = UnsafeBufferPointer(start: buffer.contents().assumingMemoryBound(to: UInt8.self), count: 64 * 64)
+        let solid = pixels.filter { $0 > 200 }.count
+        XCTAssertGreaterThan(solid, 60, "The stem of the I is filled")
+        XCTAssertEqual(pixels[0..<(64 * 8)].filter { $0 > 0 }.count, 0, "Nothing above the cap height")
+        XCTAssertEqual(pixels[(64 * 56)...].filter { $0 > 0 }.count, 0, "Nothing below the baseline")
+        XCTAssertGreaterThan(LumenGlyphCache.shared.glyphCount, 0)
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

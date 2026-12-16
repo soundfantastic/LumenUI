@@ -12,7 +12,7 @@ import AppKit
 /// Rotary knob rendered by `lumen_knob_fragment`.
 /// Vertical drag changes the value, double-tap / double-click resets it.
 /// Optional `steps` snap the value to detents; optional `labels` are drawn around it.
-/// Labels are rasterized once with Core Text into a mask texture and
+/// Labels are drawn once with Metal into a mask texture and
 /// composited, tinted and glowed by the shader.
 /// Usable directly from UIKit / AppKit, or through `LumenKnob` in SwiftUI.
 public final class LumenKnobView: LumenControlView {
@@ -75,8 +75,7 @@ public final class LumenKnobView: LumenControlView {
     private static let maxLabels = 32
     private let labelGap: CGFloat = 4
     private var labelTexts: [String] = []
-    private var labelLines: [CTLine] = []
-    private var labelAscents: [CGFloat] = []
+    private var labelLines: [LumenTextLine] = []
     private var labelSizes: [CGSize] = []
     private var labelVersion = 0
 
@@ -224,37 +223,11 @@ public final class LumenKnobView: LumenControlView {
         }
     }
 
-    private static func labelFont(size: CGFloat) -> CTFont {
-        #if canImport(UIKit)
-        return UIFont.systemFont(ofSize: size, weight: .medium) as CTFont
-        #else
-        return NSFont.systemFont(ofSize: size, weight: .medium) as CTFont
-        #endif
-    }
-
     private func rebuildLabels() {
         labelTexts = resolvedLabelTexts()
-        labelLines = []
-        labelAscents = []
-        labelSizes = []
-
-        let font = Self.labelFont(size: labelFontSize)
-        let attributes: [NSAttributedString.Key: Any] = [
-            NSAttributedString.Key(kCTFontAttributeName as String): font,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)
-        ]
-
-        for text in labelTexts {
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-            var ascent: CGFloat = 0
-            var descent: CGFloat = 0
-            var leading: CGFloat = 0
-            let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
-            labelLines.append(line)
-            labelAscents.append(ascent)
-            labelSizes.append(CGSize(width: ceil(width) + 2, height: ceil(ascent + descent) + 2))
-        }
-
+        let font = LumenFont(size: labelFontSize, weight: 0.23)
+        labelLines = labelTexts.map { LumenTextLine($0, font: font) }
+        labelSizes = labelLines.map { CGSize(width: ceil($0.width) + 2, height: ceil($0.ascent + $0.descent) + 2) }
         labelVersion += 1
         setNeedsRender()
     }
@@ -300,50 +273,13 @@ public final class LumenKnobView: LumenControlView {
         if key == maskKey, labelMask != nil { return }
         maskKey = key
 
-        let scaleX = CGFloat(pixelWidth) / bounds.width
-        let scaleY = CGFloat(pixelHeight) / bounds.height
-        labelRects = computeLabelRects(scale: scaleX)
-
-        var pixels = [UInt8](repeating: 0, count: pixelWidth * pixelHeight)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress,
-                                          width: pixelWidth,
-                                          height: pixelHeight,
-                                          bitsPerComponent: 8,
-                                          bytesPerRow: pixelWidth,
-                                          space: CGColorSpaceCreateDeviceGray(),
-                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else {
-                return false
-            }
-            context.setAllowsAntialiasing(true)
-            context.setShouldAntialias(true)
-            context.setAllowsFontSmoothing(false)
-            context.setShouldSmoothFonts(false)
-            context.scaleBy(x: scaleX, y: scaleY)
-            context.textMatrix = .identity
-
-            for (index, line) in labelLines.enumerated() {
-                let rect = labelRects[index]
-                let baselineY = bounds.height - (rect.minY + 1) - labelAscents[index]
-                context.textPosition = CGPoint(x: rect.minX + 1, y: baselineY)
-                CTLineDraw(line, context)
-            }
-            return true
+        let scale = CGFloat(pixelWidth) / bounds.width
+        labelRects = computeLabelRects(scale: scale)
+        let draws = labelLines.enumerated().map { index, line in
+            LumenTextDraw(line: line, x: labelRects[index].minX + 1, baseline: labelRects[index].minY + 1 + line.ascent)
         }
-        guard drawn else { return }
-
-        if labelMask == nil || labelMask?.width != pixelWidth || labelMask?.height != pixelHeight {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm,
-                                                                      width: pixelWidth,
-                                                                      height: pixelHeight,
-                                                                      mipmapped: false)
-            descriptor.usage = .shaderRead
-            labelMask = LumenRenderer.shared.device.makeTexture(descriptor: descriptor)
-        }
-        labelMask?.replace(region: MTLRegionMake2D(0, 0, pixelWidth, pixelHeight),
-                           mipmapLevel: 0,
-                           withBytes: pixels,
-                           bytesPerRow: pixelWidth)
+        labelMask = LumenGlyphCache.shared.renderMask(draws, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
+                                                      scale: scale, reusing: labelMask)
     }
 
     private var activeLabelIndex: Int? {
