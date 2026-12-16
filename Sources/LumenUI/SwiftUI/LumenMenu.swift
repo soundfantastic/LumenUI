@@ -118,6 +118,11 @@ struct LumenPopupButtonRepresentable {
 
 #if canImport(UIKit)
 extension LumenPopupButtonRepresentable: UIViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: LumenPopupButtonView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: proposal.height ?? uiView.intrinsicContentSize.height)
+    }
+
     func makeUIView(context: Context) -> LumenPopupButtonView {
         makeButton(coordinator: context.coordinator)
     }
@@ -128,6 +133,11 @@ extension LumenPopupButtonRepresentable: UIViewRepresentable {
 }
 #elseif canImport(AppKit)
 extension LumenPopupButtonRepresentable: NSViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LumenPopupButtonView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? nsView.intrinsicContentSize.width, height: proposal.height ?? nsView.intrinsicContentSize.height)
+    }
+
     func makeNSView(context: Context) -> LumenPopupButtonView {
         makeButton(coordinator: context.coordinator)
     }

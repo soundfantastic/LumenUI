@@ -98,6 +98,11 @@ struct LumenStepperRepresentable {
 
 #if canImport(UIKit)
 extension LumenStepperRepresentable: UIViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: LumenStepperView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: proposal.height ?? uiView.intrinsicContentSize.height)
+    }
+
     func makeUIView(context: Context) -> LumenStepperView {
         makeStepper(coordinator: context.coordinator)
     }
@@ -108,6 +113,11 @@ extension LumenStepperRepresentable: UIViewRepresentable {
 }
 #elseif canImport(AppKit)
 extension LumenStepperRepresentable: NSViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LumenStepperView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? nsView.intrinsicContentSize.width, height: proposal.height ?? nsView.intrinsicContentSize.height)
+    }
+
     func makeNSView(context: Context) -> LumenStepperView {
         makeStepper(coordinator: context.coordinator)
     }

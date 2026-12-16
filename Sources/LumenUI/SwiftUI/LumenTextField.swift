@@ -120,6 +120,11 @@ struct LumenTextFieldRepresentable {
 
 #if canImport(UIKit)
 extension LumenTextFieldRepresentable: UIViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: LumenTextFieldView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 280, height: proposal.height ?? uiView.intrinsicContentSize.height)
+    }
+
     func makeUIView(context: Context) -> LumenTextFieldView {
         makeField(coordinator: context.coordinator)
     }
@@ -130,6 +135,11 @@ extension LumenTextFieldRepresentable: UIViewRepresentable {
 }
 #elseif canImport(AppKit)
 extension LumenTextFieldRepresentable: NSViewRepresentable {
+    /// Takes the size SwiftUI offers, so the control never draws outside its frame.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LumenTextFieldView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 280, height: proposal.height ?? nsView.intrinsicContentSize.height)
+    }
+
     func makeNSView(context: Context) -> LumenTextFieldView {
         makeField(coordinator: context.coordinator)
     }
