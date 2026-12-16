@@ -300,6 +300,8 @@ enum Fixtures {
             let right = (0..<n).map { Float(sin(Double($0) * 0.031 + 0.6) * 0.5) }
             source.push(left: left, right: right)
             v.source = source
+            // The samples arrive in the first settle frame only; keep the trace.
+            v.persistence = 1_000_000
             return v
         },
     ]

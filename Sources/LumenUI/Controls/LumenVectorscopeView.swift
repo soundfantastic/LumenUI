@@ -13,7 +13,7 @@ import AppKit
 public final class LumenVectorscopeView: LumenControlView {
 
     public var source: LumenStereoSource? {
-        didSet { readPosition = 0; setNeedsRender() }
+        didSet { readPosition = 0; hasCorrelation = false; setNeedsRender() }
     }
 
     /// Input gain applied before plotting.
@@ -37,6 +37,7 @@ public final class LumenVectorscopeView: LumenControlView {
     private var readPosition = 0
     private var lastTime: CFTimeInterval = 0
     private var lastSignalTime: CFTimeInterval = 0
+    private var hasCorrelation = false
     private let labels = LumenTextMask()
 
     public override init(frame: CGRect) {
@@ -144,7 +145,9 @@ public final class LumenVectorscopeView: LumenControlView {
             right = block.right
         }
         if let c = Self.correlation(left: left, right: right) {
-            correlation += (c - correlation) * Float(1 - exp(-dt * 6))
+            // The first measurement is shown as is; later ones are smoothed.
+            correlation = hasCorrelation ? correlation + (c - correlation) * Float(1 - exp(-dt * 6)) : c
+            hasCorrelation = true
         }
         if !left.isEmpty { lastSignalTime = time }
         // Keep running while a source is attached, or until the trace has faded.
