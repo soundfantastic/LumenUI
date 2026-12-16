@@ -20,8 +20,12 @@ public struct LumenStyle: Equatable, Sendable {
 
     /// Level meter warning zone (sRGB, straight alpha).
     public var warningColor = SIMD4<Float>(1.00, 0.74, 0.22, 1)
-    /// Level meter clip zone and clip light.
+    /// Level meter clip zone and clip light; fill of hold-to-confirm buttons.
     public var clipColor = SIMD4<Float>(1.00, 0.27, 0.23, 1)
+
+    /// Button shaders are named "<prefix>_<variant>_fragment", e.g.
+    /// "lumen_button_ripple_fragment". Point this at your own set to restyle all buttons.
+    public var buttonFragmentPrefix = "lumen_button"
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,

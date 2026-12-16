@@ -94,4 +94,26 @@ typedef struct {
     float atlasCells;          // cells in the atlas
 } LUProgressInfo;
 
+// Button state (buffer 1), shared by all button variants. The title is a
+// coverage mask (texture 0) covering `textRect`, centered at the origin.
+typedef struct {
+    simd_float4 textRect;      // x, y (bottom-left, points, y up), width, height
+    simd_float4 fillColor;     // face / fill / LED / icon color
+    simd_float4 textColor;     // text on dark surfaces
+    simd_float4 inkColor;      // text on fillColor
+    simd_float4 ripples[4];    // x, y (points), age in seconds (< 0 = unused), 0
+    float progress;            // hold fill 0...1, icon pop 0...1
+    float phase;               // ripple: 0 idle, 1 loading, 2 done; hold: 2 confirmed
+    float phaseTime;           // seconds since the phase began
+    float squashX;             // jelly scale
+    float squashY;
+    float burstTime;           // seconds since the burst, < 0 = none
+    float onAmount;            // animated latch / toggle state 0...1
+    float cornerRadius;        // points
+    float hasText;             // 0 or 1
+    float time;                // seconds, for continuous motion
+    float icon;                // 0 heart, 1 star
+    float padding;
+} LUButtonInfo;
+
 #endif

@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -50,6 +50,14 @@ struct ContentView: View {
     @State private var progressRunning = true
     @State private var manualProgress = 0.35
 
+    @State private var uploadPhase: LumenButton.Phase = .idle
+    @State private var lastAction = "Tap a button"
+    @State private var liked = false
+    @State private var starred = true
+    @State private var recording = false
+    @State private var muted = false
+    @State private var soloed = true
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
@@ -58,6 +66,8 @@ struct ContentView: View {
     @State private var gridPadX = [0.3, 0.7]
     @State private var gridPadY = [0.7, 0.3]
     @State private var gridWheels = [0.0, 0.5, -0.5, 0.25]
+    @State private var gridKeys = [false, true]
+    @State private var gridIcons = [true, false]
     @State private var gridEnvelopes = [LumenEnvelope(attack: 0.05, decay: 0.4, sustain: 0.6, release: 0.6),
                                         LumenEnvelope(attack: 0.6, decay: 0.8, sustain: 0.35, release: 1.2)]
 
@@ -108,6 +118,10 @@ struct ContentView: View {
                 page { progressTab }
                     .tabItem { Label("Progress", systemImage: "circle.dashed") }
                     .tag(Tab.progress)
+
+                page { buttonsTab }
+                    .tabItem { Label("Buttons", systemImage: "hand.tap") }
+                    .tag(Tab.buttons)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -501,6 +515,61 @@ struct ContentView: View {
         return min(max(f + stalls, 0), 1)
     }
 
+    // MARK: Buttons
+
+    private var buttonsTab: some View {
+        VStack(spacing: 22) {
+            Text(lastAction)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 18) {
+                LumenButton("Upload", phase: $uploadPhase) {
+                    lastAction = "Upload started"
+                    uploadPhase = .loading
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                        uploadPhase = .done
+                        lastAction = "Upload finished"
+                    }
+                }
+                .frame(width: 160 * scale, height: 48 * scale)
+
+                LumenButton("Get started", variant: .aurora) { lastAction = "Get started" }
+                    .frame(width: 180 * scale, height: 60 * scale)
+                    .lumenStyle(.neon)
+            }
+
+            HStack(spacing: 18) {
+                LumenButton("Press me", variant: .jelly) { lastAction = "Jelly pressed" }
+                    .frame(width: 150 * scale, height: 52 * scale)
+                    .lumenStyle(.neon)
+
+                LumenHoldButton("Hold to delete", confirmedTitle: "Deleted") { lastAction = "Deleted" }
+                    .frame(width: 190 * scale, height: 48 * scale)
+            }
+
+            HStack(spacing: 24) {
+                LumenIconToggle("Like", icon: .heart, isOn: $liked)
+                    .frame(width: 64 * scale)
+                    .lumenStyle(.ember)
+                LumenIconToggle("Favorite", icon: .star, isOn: $starred)
+                    .frame(width: 64 * scale)
+
+                LumenKeycap("REC", isOn: $recording)
+                    .frame(width: 72 * scale)
+                    .lumenStyle(.ember)
+                LumenKeycap("MUTE", isOn: $muted)
+                    .frame(width: 72 * scale)
+                LumenKeycap("SOLO", isOn: $soloed)
+                    .frame(width: 72 * scale)
+                    .lumenStyle(.neon)
+            }
+
+            caption("Toggles", "like \(liked ? "on" : "off") · star \(starred ? "on" : "off") · "
+                    + "rec \(recording ? "on" : "off") · mute \(muted ? "on" : "off") · solo \(soloed ? "on" : "off")")
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -616,6 +685,19 @@ struct ContentView: View {
                             .frame(width: 40)
                             .lumenStyle(gridStyles[index % gridStyles.count])
                     }
+                    ForEach(gridKeys.indices, id: \.self) { index in
+                        LumenKeycap("K\(index + 1)", isOn: animated($gridKeys[index], wave(t, index * 9, speed: 0.6)))
+                            .frame(width: 44)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                    ForEach(gridIcons.indices, id: \.self) { index in
+                        LumenIconToggle("Grid icon \(index + 1)", icon: index == 0 ? .heart : .star,
+                                        isOn: animated($gridIcons[index], wave(t, index * 11, speed: 0.7)))
+                            .frame(width: 44)
+                            .lumenStyle(gridStyles[(index + 1) % gridStyles.count])
+                    }
+                    LumenButton("Go", variant: .aurora) {}
+                        .frame(width: 70, height: 44)
                     ForEach(0..<2, id: \.self) { index in
                         LumenProgressRing("Grid spinner \(index + 1)")
                             .frame(width: 40)
@@ -623,7 +705,7 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings")
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

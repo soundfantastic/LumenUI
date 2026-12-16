@@ -57,6 +57,15 @@ static inline float lu_sdRoundBox(float2 p, float2 halfSize, float r) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+// Coverage from a mask texture laid over `rect` (x, y bottom-left, width,
+// height; points, y up). Zero outside the rect.
+static inline float lu_sampleMask(texture2d<float> mask, float2 p, float4 rect) {
+    constexpr sampler maskSampler(filter::linear, address::clamp_to_zero);
+    float2 uv = (p - rect.xy) / max(rect.zw, float2(1e-3));
+    uv.y = 1.0 - uv.y;
+    return mask.sample(maskSampler, uv, level(0)).r;
+}
+
 // 0 at the view edge, 1 at `width` points inside. Used to fade soft
 // effects (glow, halo, shadow) before they are clipped by the bounds.
 static inline float lu_edgeFade(float2 p, float2 size, float width) {
