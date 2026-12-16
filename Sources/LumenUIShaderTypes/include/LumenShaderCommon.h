@@ -19,6 +19,14 @@ static inline float lu_coverage(float d) {
     return 1.0 - smoothstep(-0.5 * w, 0.5 * w, d);
 }
 
+// Coverage with a fixed anti-aliasing width (one pixel, in the distance's
+// units, e.g. 1.0 / u.scale for distances in points). Needs no derivatives,
+// so it may be used inside branches, which lets shaders skip work far from
+// a shape. Exact for distance fields with gradient length 1.
+static inline float lu_coverageAA(float d, float aa) {
+    return 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, d);
+}
+
 // Composite a straight-alpha color over a premultiplied destination.
 static inline float4 lu_over(float4 dst, float3 rgb, float a) {
     return float4(rgb * a, a) + dst * (1.0 - a);
