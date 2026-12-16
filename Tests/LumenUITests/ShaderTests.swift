@@ -15,7 +15,7 @@ final class ShaderTests: XCTestCase {
                 s.stompFragment, s.xyPadFragment, s.wheelFragment, s.envelopeFragment,
                 s.scopeFragment, s.meterFragment, s.progressFragment, s.segmentedFragment,
                 s.rangeSliderFragment, s.colorWheelFragment, s.gaugeFragment,
-                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment]
+                s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment]
     }
 
     private var buttonFragments: [String] {
@@ -39,6 +39,7 @@ final class ShaderTests: XCTestCase {
         "lumen_radial_menu_fragment": MemoryLayout<LURadialMenuInfo>.stride,
         "lumen_tab_bar_fragment": MemoryLayout<LUTabBarInfo>.stride,
         "lumen_text_field_fragment": MemoryLayout<LUTextFieldInfo>.stride,
+        "lumen_stepper_fragment": MemoryLayout<LUStepperInfo>.stride,
         "lumen_button_ripple_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_aurora_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_jelly_fragment": MemoryLayout<LUButtonInfo>.stride,

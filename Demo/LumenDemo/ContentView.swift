@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -18,6 +18,10 @@ struct ContentView: View {
     @State private var nickname = "Night owl"
     @State private var search = ""
     @State private var submitted = "—"
+
+    @State private var quantity = 1.0
+    @State private var tempo = 120.0
+    @State private var voices = 8.0
     @State private var isEditing = false
 
     @State private var gain = 0.5
@@ -234,6 +238,10 @@ struct ContentView: View {
                 page { textFieldTab }
                     .tabItem { Label("Text field", systemImage: "character.cursor.ibeam") }
                     .tag(Tab.textField)
+
+                page { stepperTab }
+                    .tabItem { Label("Stepper", systemImage: "plusminus") }
+                    .tag(Tab.stepper)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -922,6 +930,34 @@ struct ContentView: View {
                 .frame(width: 320 * scale, height: 44)
 
             caption("Return in password", submitted)
+        }
+    }
+
+    // MARK: Stepper
+
+    private var stepperTab: some View {
+        VStack(spacing: 22) {
+            VStack(spacing: 8) {
+                LumenStepper("Quantity", value: $quantity, in: 1...99)
+                    .frame(width: 128 * scale, height: 40 * scale)
+                caption("Quantity, 1 to 99", "\(Int(quantity))")
+            }
+
+            VStack(spacing: 8) {
+                LumenStepper("Tempo", value: $tempo, in: 40...240, step: 0.5) {
+                    String(format: "%.1f", $0)
+                }
+                .frame(width: 150 * scale, height: 40 * scale)
+                .lumenStyle(.neon)
+                caption("Tempo, hold to run", String(format: "%.1f BPM", tempo))
+            }
+
+            VStack(spacing: 8) {
+                LumenStepper("Voices", value: $voices, in: 1...8)
+                    .frame(width: 128 * scale, height: 40 * scale)
+                    .lumenStyle(.ember)
+                caption("Starts at the maximum", "\(Int(voices)) voices")
+            }
         }
     }
 

@@ -155,6 +155,37 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(bar.selectedIndex, Fixtures.items.count - 1)
     }
 
+    func testStepperStepsOnAClearGrid() throws {
+        try requireMetal()
+        let stepper = LumenStepperView(frame: .zero)
+        stepper.range = 0...1
+        stepper.step = 0.1
+        var changes: [Double] = []
+        stepper.onValueChange = { changes.append($0) }
+
+        stepper.increment()
+        stepper.increment()
+        stepper.increment()
+        XCTAssertEqual(stepper.value, 0.3, "No binary noise such as 0.30000000000000004")
+        XCTAssertEqual(changes.count, 3)
+
+        stepper.value = 1
+        stepper.increment()
+        XCTAssertEqual(stepper.value, 1)
+        XCTAssertEqual(changes.count, 3, "Pressing at the limit changes nothing")
+    }
+
+    func testStepperSnapsOffGridValues() throws {
+        try requireMetal()
+        let stepper = LumenStepperView(frame: .zero)
+        stepper.range = 0...10
+        stepper.value = 2.5
+        stepper.decrement()
+        XCTAssertEqual(stepper.value, 2)
+        stepper.value = -4
+        XCTAssertEqual(stepper.value, 0, "Values are clamped to the range")
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

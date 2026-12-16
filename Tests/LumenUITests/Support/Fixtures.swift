@@ -150,6 +150,18 @@ enum Fixtures {
             v.selectedIndex = 1
             return v
         },
+        ControlFixture(name: "stepper", size: CGSize(width: 128, height: 40)) {
+            let v = prepare(LumenStepperView(frame: .zero))
+            v.range = 0...10
+            v.value = 3
+            return v
+        },
+        ControlFixture(name: "stepper-at-minimum", size: CGSize(width: 128, height: 40)) {
+            let v = prepare(LumenStepperView(frame: .zero))
+            v.range = 0...10
+            v.value = 0
+            return v
+        },
         // Only the Metal chrome is rendered: the typed text belongs to the
         // system text field on top, which offscreen rendering does not draw.
         ControlFixture(name: "text-field-empty", size: CGSize(width: 280, height: 60)) {

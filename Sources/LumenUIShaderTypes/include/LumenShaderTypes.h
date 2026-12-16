@@ -235,4 +235,23 @@ typedef struct {
     float padding;
 } LUTextFieldInfo;
 
+// Stepper. Value text rects are (x, y, width, height) in points, centered
+// on the view, y up, already offset for the roll.
+typedef struct {
+    simd_float4 currentRect;
+    simd_float4 previousRect;
+    float roll;               // 0...1 eased progress of the value change
+    float direction;          // +1 rolled up (increment), -1 down
+    float minusPressed;       // animated 0...1
+    float plusPressed;
+    float minusHover;
+    float plusHover;
+    float minusEnabled;       // animated 0...1 (0 at the limit)
+    float plusEnabled;
+    float buttonWidth;        // points
+    float bump;               // horizontal nudge of the value, points
+    float hasCurrent;
+    float hasPrevious;
+} LUStepperInfo;
+
 #endif

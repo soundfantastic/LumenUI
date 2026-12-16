@@ -37,6 +37,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var buttonFragmentPrefix = "lumen_button"
 
     public var textFieldFragment = "lumen_text_field_fragment"
+    public var stepperFragment = "lumen_stepper_fragment"
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
