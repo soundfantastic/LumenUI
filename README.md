@@ -4,6 +4,10 @@ Metal-rendered UI controls for iOS 17+ and macOS 14+, usable from SwiftUI, UIKit
 
 Every control is drawn entirely by a fragment shader using signed distance fields: shapes, glows, bevels, text and icons. Nothing is drawn with Core Animation layers or images, so controls stay sharp at any size and animate on the GPU.
 
+![LumenUI controls: EQ, knob, colour wheel, vectorscope, tuner, liquid gauge, XY pad, sequencer, waveform editor, stomp switch, meter, piano, fretboard, tab bar, segmented picker, button and progress ring](Docs/hero.png)
+
+<sub>Every control above is a real render from the test suite.</sub>
+
 ## Controls
 
 | Group | SwiftUI view | Notes |

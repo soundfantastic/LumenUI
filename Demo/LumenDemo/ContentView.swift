@@ -2,11 +2,9 @@ import SwiftUI
 import LumenUI
 
 struct ContentView: View {
-    private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, instruments, analysis, stress
-    }
-
-    @State private var tab: Tab = .knobs
+    @State private var selection: DemoPage? = .welcome
+    @State private var showsCode = false
+    @State private var showsDisplaySettings = false
 
     @State private var size: Double = 96
     @State private var enabled = true
@@ -197,135 +195,199 @@ struct ContentView: View {
     )
 
     var body: some View {
-        VStack(spacing: 0) {
-            settings
-
-            TabView(selection: $tab) {
-                page { knobsTab }
-                    .tabItem { Label("Knobs", systemImage: "dial.medium") }
-                    .tag(Tab.knobs)
-
-                page { slidersTab }
-                    .tabItem { Label("Sliders", systemImage: "slider.horizontal.3") }
-                    .tag(Tab.sliders)
-
-                page { switchesTab }
-                    .tabItem { Label("Switches", systemImage: "switch.2") }
-                    .tag(Tab.switches)
-
-                page { xyPadTab }
-                    .tabItem { Label("XY pad", systemImage: "arrow.up.and.down.and.arrow.left.and.right") }
-                    .tag(Tab.xyPad)
-
-                page { wheelsTab }
-                    .tabItem { Label("Wheels", systemImage: "slider.vertical.3") }
-                    .tag(Tab.wheels)
-
-                page { envelopeTab }
-                    .tabItem { Label("Envelope", systemImage: "chart.xyaxis.line") }
-                    .tag(Tab.envelope)
-
-                page { scopeTab }
-                    .tabItem { Label("Scope", systemImage: "waveform") }
-                    .tag(Tab.scope)
-
-                page { metersTab }
-                    .tabItem { Label("Meters", systemImage: "speaker.wave.3") }
-                    .tag(Tab.meters)
-
-                page { progressTab }
-                    .tabItem { Label("Progress", systemImage: "circle.dashed") }
-                    .tag(Tab.progress)
-
-                page { buttonsTab }
-                    .tabItem { Label("Buttons", systemImage: "hand.tap") }
-                    .tag(Tab.buttons)
-
-                page { segmentedTab }
-                    .tabItem { Label("Segmented", systemImage: "rectangle.split.3x1") }
-                    .tag(Tab.segmented)
-
-                page { rangeTab }
-                    .tabItem { Label("Range", systemImage: "arrow.left.and.right") }
-                    .tag(Tab.range)
-
-                page { colorTab }
-                    .tabItem { Label("Color", systemImage: "paintpalette") }
-                    .tag(Tab.color)
-
-                page { liquidTab }
-                    .tabItem { Label("Liquid", systemImage: "drop") }
-                    .tag(Tab.liquid)
-
-                page { radialTab }
-                    .tabItem { Label("Radial", systemImage: "circle.hexagongrid") }
-                    .tag(Tab.radial)
-
-                page { tabBarTab }
-                    .tabItem { Label("Tab bar", systemImage: "dock.rectangle") }
-                    .tag(Tab.tabBar)
-
-                page { textFieldTab }
-                    .tabItem { Label("Text field", systemImage: "character.cursor.ibeam") }
-                    .tag(Tab.textField)
-
-                page { stepperTab }
-                    .tabItem { Label("Stepper", systemImage: "plusminus") }
-                    .tag(Tab.stepper)
-
-                page { menusTab }
-                    .tabItem { Label("Menus", systemImage: "filemenu.and.selection") }
-                    .tag(Tab.menus)
-
-                page { feedbackTab }
-                    .tabItem { Label("Feedback", systemImage: "bubble.left.and.text.bubble.right") }
-                    .tag(Tab.feedback)
-
-                page { listTab }
-                    .tabItem { Label("List", systemImage: "list.bullet.rectangle") }
-                    .tag(Tab.list)
-
-                page { instrumentsTab }
-                    .tabItem { Label("Instruments", systemImage: "pianokeys") }
-                    .tag(Tab.instruments)
-
-                page { analysisTab }
-                    .tabItem { Label("Analysis", systemImage: "waveform.path.ecg") }
-                    .tag(Tab.analysis)
-
-                page { stressTab }
-                    .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
-                    .tag(Tab.stress)
+        NavigationSplitView {
+            List(selection: $selection) {
+                ForEach(DemoGroup.allCases) { group in
+                    Section(group.title) {
+                        ForEach(group.pages) { page in
+                            NavigationLink(value: page) {
+                                DemoSidebarRow(page: page)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Lumen")
+            #if os(macOS)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+            #endif
+        } detail: {
+            // The geometry reader takes the size the window gives it and never
+            // asks for more, so a page's content can't make the window grow.
+            GeometryReader { proxy in
+                detail(for: selection ?? .welcome)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showsDisplaySettings.toggle()
+                    } label: {
+                        Label("Display", systemImage: "slider.horizontal.below.rectangle")
+                    }
+                    .help("Size, enabled state and light mode")
+                    .popover(isPresented: $showsDisplaySettings) {
+                        displaySettings
+                            .presentationCompactAdaptation(.popover)
+                    }
+                }
             }
         }
-        .background(pageBackground)
+        #if os(macOS)
+        .frame(minWidth: 720, minHeight: 480)
+        #endif
         .preferredColorScheme(lightMode ? .light : .dark)
+        .onChange(of: selection) { showsCode = false }
     }
 
-    // MARK: Shared settings
+    // MARK: Pages
 
-    private var settings: some View {
-        HStack(spacing: 16) {
+    @ViewBuilder
+    private func detail(for page: DemoPage) -> some View {
+        Group {
+            if page == .welcome {
+                welcomePage
+            } else {
+                VStack(spacing: 0) {
+                    DemoPageHeader(page: page, showsCode: $showsCode)
+                    Divider().opacity(0.5)
+                    if page.managesOwnLayout {
+                        content(for: page)
+                    } else {
+                        ScrollView {
+                            content(for: page)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(pageBackground)
+        .navigationTitle(page.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    @ViewBuilder
+    private func content(for page: DemoPage) -> some View {
+        switch page {
+        case .welcome: welcomePage
+        case .knobs: self.page { knobsTab }
+        case .sliders: self.page { slidersTab }
+        case .switches: self.page { switchesTab }
+        case .xyPad: self.page { xyPadTab }
+        case .wheels: self.page { wheelsTab }
+        case .envelope: self.page { envelopeTab }
+        case .scope: self.page { scopeTab }
+        case .meters: self.page { metersTab }
+        case .instruments: self.page { instrumentsTab }
+        case .analysis: self.page { analysisTab }
+        case .buttons: self.page { buttonsTab }
+        case .segmented: self.page { segmentedTab }
+        case .range: self.page { rangeTab }
+        case .stepper: self.page { stepperTab }
+        case .textField: self.page { textFieldTab }
+        case .color: self.page { colorTab }
+        case .tabBar: self.page { tabBarTab }
+        case .radial: self.page { radialTab }
+        case .menus: self.page { menusTab }
+        case .list: self.page { listTab }
+        case .progress: self.page { progressTab }
+        case .liquid: self.page { liquidTab }
+        case .feedback: self.page { feedbackTab }
+        case .stress: self.page { stressTab }
+        }
+    }
+
+    // MARK: Welcome
+
+    private var welcomePage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Lumen")
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                    Text("Controls drawn entirely by Metal shaders, for SwiftUI, UIKit and AppKit.")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // A few live controls, bound to the same values as their pages.
+                HStack(spacing: 28) {
+                    VStack(spacing: 8) {
+                        LumenKnob("Gain", value: $gain, defaultValue: 0.5)
+                            .frame(width: 88, height: 88)
+                            .lumenStyle(.neon)
+                        caption("Gain", String(format: "%.2f", gain))
+                    }
+                    VStack(spacing: 8) {
+                        LumenToggle("Bypass", isOn: $bypass)
+                            .frame(width: 64, height: 36)
+                        caption("Bypass", bypass ? "On" : "Off")
+                    }
+                    VStack(spacing: 8) {
+                        LumenSegmentedPicker("Range", selection: $timeRange, titles: ["Day", "Week", "Month"])
+                            .frame(width: 240, height: 38)
+                        caption("Range", ["Day", "Week", "Month"][timeRange])
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: 20).fill(Color.primary.opacity(0.04)))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.primary.opacity(0.08)))
+
+                VStack(alignment: .leading, spacing: 14) {
+                    DemoFeature(icon: "cpu", title: "Drawn on the GPU",
+                                text: "Shapes, glows, text and animation come from fragment shaders, not layers or images.")
+                    DemoFeature(icon: "arrow.up.left.and.arrow.down.right", title: "Sharp at any size",
+                                text: "Everything is a signed distance field. Try the Display button in the toolbar.")
+                    DemoFeature(icon: "swift", title: "Drop-in SwiftUI views",
+                                text: "Each page shows the code for its control. Tap \"Show code\" at the top.")
+                }
+
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Explore")
+                        .font(.title2.bold())
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 14)], spacing: 14) {
+                        ForEach(DemoGroup.allCases.filter { $0 != .start }) { group in
+                            DemoGroupCard(group: group) { selection = $0 }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: 860, alignment: .leading)
+            .padding(32)
+            .frame(maxWidth: .infinity)
+        }
+        .disabled(!enabled)
+    }
+
+    // MARK: Display settings
+
+    private var displaySettings: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Display")
+                .font(.headline)
             Toggle("Enabled", isOn: $enabled)
-                .fixedSize()
-            Toggle("Light", isOn: $lightMode)
-                .fixedSize()
-
-            Text("Size")
-            Slider(value: $size, in: 40...200)
-            Text("\(Int(size)) pt")
-                .monospacedDigit()
-                .frame(width: 52, alignment: .trailing)
-
-            Text(isEditing ? "Editing…" : "Idle")
+            Toggle("Light mode", isOn: $lightMode)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Size")
+                    Spacer()
+                    Text("\(Int(size)) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $size, in: 40...200)
+            }
+            Text(isEditing ? "A control is being edited" : "Controls idle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 56, alignment: .leading)
         }
-        .frame(maxWidth: 640)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
+        .padding(20)
+        .frame(width: 280)
     }
 
     private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
