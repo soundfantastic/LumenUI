@@ -131,4 +131,20 @@ typedef struct {
     float padding[3];
 } LUSegmentedInfo;
 
+// Range slider state (buffer 1). Value labels are one mask (texture 0)
+// covering `textRect`. Positions in points, centered, y up.
+typedef struct {
+    simd_float4 textRect;      // x, y (bottom-left), width, height of the label mask
+    float lower;               // normalized 0...1
+    float upper;               // normalized 0...1
+    float trackY;              // track center
+    float thumbRadius;
+    float lowerPressed;        // animated 0...1
+    float upperPressed;
+    float rangePressed;        // dragging the whole range
+    float hasText;
+    float labelSplitX;         // labels left of this x belong to the lower thumb
+    float padding[3];
+} LURangeSliderInfo;
+
 #endif

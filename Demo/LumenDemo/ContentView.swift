@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -62,6 +62,13 @@ struct ContentView: View {
     @State private var mediaKind = 0
     @State private var appearance = 1
 
+    @State private var priceLow = 120.0
+    @State private var priceHigh = 380.0
+    @State private var hoursFrom = 9.0
+    @State private var hoursTo = 17.0
+    @State private var bandLow = 0.3
+    @State private var bandHigh = 0.3
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
@@ -73,6 +80,8 @@ struct ContentView: View {
     @State private var gridKeys = [false, true]
     @State private var gridIcons = [true, false]
     @State private var gridSegments = [0, 2]
+    @State private var gridRangeLow = [0.2, 0.4]
+    @State private var gridRangeHigh = [0.6, 0.9]
     @State private var gridEnvelopes = [LumenEnvelope(attack: 0.05, decay: 0.4, sustain: 0.6, release: 0.6),
                                         LumenEnvelope(attack: 0.6, decay: 0.8, sustain: 0.35, release: 1.2)]
 
@@ -131,6 +140,10 @@ struct ContentView: View {
                 page { segmentedTab }
                     .tabItem { Label("Segmented", systemImage: "rectangle.split.3x1") }
                     .tag(Tab.segmented)
+
+                page { rangeTab }
+                    .tabItem { Label("Range", systemImage: "arrow.left.and.right") }
+                    .tag(Tab.range)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -613,6 +626,35 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Range
+
+    private var rangeTab: some View {
+        VStack(spacing: 28) {
+            VStack(spacing: 8) {
+                LumenRangeSlider("Price", lower: $priceLow, upper: $priceHigh, in: 0...500,
+                                 minimumDistance: 20, defaultLower: 120, defaultUpper: 380,
+                                 format: { "€\(Int($0))" }) { isEditing = $0 }
+                    .frame(width: 320 * scale, height: 56 * scale)
+                caption("Price", "€\(Int(priceLow)) – €\(Int(priceHigh)) · drag the fill to move both")
+            }
+
+            VStack(spacing: 8) {
+                LumenRangeSlider("Opening hours", lower: $hoursFrom, upper: $hoursTo, in: 0...24, steps: 25,
+                                 minimumDistance: 1, format: { String(format: "%02d:00", Int($0)) }) { isEditing = $0 }
+                    .frame(width: 320 * scale, height: 56 * scale)
+                    .lumenStyle(.ember)
+                caption("Opening hours", "hourly steps, at least 1 h apart")
+            }
+
+            VStack(spacing: 8) {
+                LumenRangeSlider("Band", lower: $bandLow, upper: $bandHigh, showsValueLabels: false) { isEditing = $0 }
+                    .frame(width: 320 * scale, height: 32 * scale)
+                    .lumenStyle(.neon)
+                caption("Band", String(format: "%.2f – %.2f · thumbs start stacked: drag left or right to split", bandLow, bandHigh))
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -758,7 +800,18 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers")
+                HStack(spacing: 12) {
+                    ForEach(gridRangeLow.indices, id: \.self) { index in
+                        LumenRangeSlider("Grid range \(index + 1)",
+                                         lower: animated($gridRangeLow[index], wave(t, index * 7, speed: 0.9).map { $0 * 0.45 }),
+                                         upper: animated($gridRangeHigh[index], wave(t, index * 7 + 5, speed: 0.7).map { 0.55 + $0 * 0.45 }),
+                                         showsValueLabels: false)
+                            .frame(width: 150, height: 26)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
