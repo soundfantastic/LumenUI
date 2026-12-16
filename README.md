@@ -31,13 +31,13 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenMenu`, `LumenPicker` | Popup menus in five looks: liquid, spotlight, fan, unfold, drum |
 | | `.lumenTooltip(_:)` | Bubble that grows out of its arrow, after a hover or long press |
 | | `.lumenToast(_:)` | Drops in from the top with squash and stretch, glows by kind, counts down |
+| | `LumenListRow` | Icon tile, subtitle, accessories, press ripple, selection bar, swipe actions, grouped corners |
+| | `LumenStepper` | −/+ with a rolling value, accelerating hold-to-repeat, a bump at the limits |
+| | `LumenTextField` | Floating label, focus bloom, a light that follows the caret, error shake |
 | **Instruments** | `LumenPiano` | Keys dip and glow by velocity, light above the key, multi-touch, MIDI display |
 | | `LumenEQ` | Parametric EQ: exact per-pixel response from biquads, live spectrum, drag nodes |
 | | `LumenSequencer` | Steps pop, flash on the playhead, velocity bars, paint and velocity drags |
 | | `LumenFretboard` | Real fret spacing, strings vibrate from the fretted note, scale marks, strumming |
-| | `LumenListRow` | Icon tile, subtitle, accessories, press ripple, selection bar, swipe actions, grouped corners |
-| | `LumenStepper` | −/+ with a rolling value, accelerating hold-to-repeat, a bump at the limits |
-| | `LumenTextField` | Floating label, focus bloom, a light that follows the caret, error shake |
 | **Analysis** | `LumenTuner` | Strobe tuner: stripes drift with the cents error and stand still in tune, chromatic or per string |
 | | `LumenPadGrid` | Up to 64 pads lit by velocity and pressure, halos, ripples through neighbours, pulsing loops |
 | | `LumenWaveformEditor` | Peak and RMS from a min/max summary, zoom to single samples, selection, loop, playhead |
