@@ -466,6 +466,90 @@ final class ValueTests: XCTestCase {
         XCTAssertGreaterThan(LumenGlyphCache.shared.glyphCount, 0)
     }
 
+    func testCooldownButtonWaitsAndEnds() throws {
+        try requireMetal()
+        let button = LumenButtonView(frame: CGRect(x: 0, y: 0, width: 200, height: 48))
+        button.variant = .cooldown
+        button.cooldownDuration = 10
+        XCTAssertFalse(button.isCoolingDown)
+        button.startCooldown()
+        XCTAssertTrue(button.isCoolingDown)
+        button.endCooldown()
+        XCTAssertFalse(button.isCoolingDown)
+    }
+
+    func testDissolveButtonGoesAndComesBack() throws {
+        try requireMetal()
+        let button = LumenButtonView(frame: CGRect(x: 0, y: 0, width: 160, height: 48))
+        button.variant = .dissolve
+        button.reduceMotion = true
+        button.dissolveRestoresAfter = nil
+        button.dissolve()
+        XCTAssertTrue(button.isDissolved)
+        button.restore()
+        XCTAssertFalse(button.isDissolved, "Back at once with reduced motion")
+    }
+
+    func testSlideConfirmsOnce() throws {
+        try requireMetal()
+        let slide = LumenSlideButtonView(frame: CGRect(x: 0, y: 0, width: 280, height: 52))
+        var confirmations = 0
+        slide.onConfirm = { confirmations += 1 }
+        XCTAssertEqual(slide.progress, 0)
+        slide.confirm()
+        slide.confirm()
+        XCTAssertTrue(slide.isConfirmed)
+        XCTAssertEqual(confirmations, 1)
+        XCTAssertEqual(slide.progress, 1, accuracy: 1e-9)
+        slide.reset()
+        XCTAssertFalse(slide.isConfirmed)
+    }
+
+    func testSplitButtonSegments() throws {
+        try requireMetal()
+        let button = LumenPopupButtonView(frame: CGRect(x: 0, y: 0, width: 170, height: 40))
+        XCTAssertFalse(button.isSplit)
+        button.primaryAction = {}
+        XCTAssertTrue(button.isSplit)
+        XCTAssertEqual(button.segment(atX: 20), 0, "Main action")
+        XCTAssertEqual(button.segment(atX: 165), 1, "Menu arrow")
+    }
+
+    func testActionButtonLayoutAndHits() throws {
+        try requireMetal()
+        let button = LumenActionButtonView(frame: CGRect(x: 0, y: 0, width: 240, height: 200))
+        button.items = [LumenRadialItem("A", systemImage: "a.circle"), LumenRadialItem("B", systemImage: "b.circle"),
+                        LumenRadialItem("C", systemImage: "c.circle")]
+        let hub = button.hubCenter
+        XCTAssertEqual(button.hitTarget(at: hub), 3, "The hub")
+        XCTAssertNil(button.hitTarget(at: button.itemCenter(1)), "Actions only respond while open")
+        button.open()
+        XCTAssertTrue(button.isOpen)
+        for index in 0..<3 {
+            XCTAssertLessThan(button.itemCenter(index).y, hub.y, "Actions fan out above the hub")
+            XCTAssertEqual(button.hitTarget(at: button.itemCenter(index)), index)
+        }
+        XCTAssertEqual(button.itemCenter(1).x, hub.x, accuracy: 0.5, "The middle action is straight above")
+        button.close()
+        XCTAssertFalse(button.isOpen)
+    }
+
+    func testTransportPlayStopRecord() throws {
+        try requireMetal()
+        let transport = LumenTransportView(frame: CGRect(x: 0, y: 0, width: 200, height: 60))
+        var pressed: [LumenTransportView.Kind] = []
+        transport.onPress = { pressed.append($0) }
+        transport.perform(.play)
+        transport.perform(.record)
+        XCTAssertTrue(transport.isPlaying)
+        XCTAssertTrue(transport.isRecording)
+        transport.perform(.stop)
+        XCTAssertFalse(transport.isPlaying)
+        XCTAssertFalse(transport.isRecording)
+        XCTAssertEqual(pressed, [.play, .record, .stop])
+        XCTAssertEqual(transport.button(at: transport.buttonCenter(2)), 2)
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

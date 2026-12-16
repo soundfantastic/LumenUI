@@ -54,7 +54,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
     case knobs, sliders, switches, xyPad, wheels, envelope
     case scope, meters
     case instruments, analysis
-    case buttons, segmented, range, stepper, textField, color
+    case buttons, moreButtons, segmented, range, stepper, textField, color
     case tabBar, radial, menus, list
     case progress, liquid, feedback
     case stress
@@ -67,7 +67,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .knobs, .sliders, .switches, .xyPad, .wheels, .envelope: .audio
         case .scope, .meters: .displays
         case .instruments, .analysis: .instruments
-        case .buttons, .segmented, .range, .stepper, .textField, .color: .input
+        case .buttons, .moreButtons, .segmented, .range, .stepper, .textField, .color: .input
         case .tabBar, .radial, .menus, .list: .navigation
         case .progress, .liquid, .feedback: .status
         case .stress: .performance
@@ -88,6 +88,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .instruments: "Instruments"
         case .analysis: "Analysis"
         case .buttons: "Buttons"
+        case .moreButtons: "More buttons"
         case .segmented: "Segmented picker"
         case .range: "Range slider"
         case .stepper: "Stepper"
@@ -118,6 +119,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .instruments: "Play the piano and the fretboard, drag EQ nodes, paint steps in the sequencer."
         case .analysis: "Strobe tuner, pad grid, waveform editor with loop selection, and a phosphor vectorscope."
         case .buttons: "Ripple, aurora, jelly and keycap buttons, hold to confirm, and icon toggles."
+        case .moreButtons: "Magnetic, neon and arcade buttons, slide to confirm, a split button, cooldown, dissolve, a floating action button and transport controls."
         case .segmented: "A liquid pill that stretches between segments as the selection changes."
         case .range: "Two thumbs and a draggable range, with value labels and a minimum distance."
         case .stepper: "−/+ with a rolling value. Hold a button to repeat faster and faster."
@@ -148,6 +150,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .instruments: "pianokeys"
         case .analysis: "waveform.path.ecg"
         case .buttons: "hand.tap"
+        case .moreButtons: "button.programmable"
         case .segmented: "rectangle.split.3x1"
         case .range: "arrow.left.and.right"
         case .stepper: "plusminus"
@@ -284,6 +287,22 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
             LumenHoldButton("Hold to delete", confirmedTitle: "Deleted") { deleteItem() }
             LumenIconToggle("Favorite", icon: .heart, isOn: $liked)
             LumenKeycap("REC", isOn: $recording)
+            """#
+        case .moreButtons:
+            return #"""
+            LumenButton("Continue", variant: .magnetic) { next() }
+            LumenButton("PLAY", variant: .neon) { play() }
+            LumenButton("FIRE", variant: .arcade) { fire() }
+
+            LumenSlideToConfirm("Slide to delete", confirmedTitle: "Deleted") { deleteItem() }
+            LumenSplitButton("Export", items: formats, style: .unfold,
+                             action: { exportDefault() }) { index in export(index) }
+            LumenCooldownButton("Resend code", duration: 30,
+                                countdown: { "Resend in \($0) s" }) { sendCode() }
+            LumenDissolveButton("Delete") { deleteItem() }
+
+            LumenActionButton("New", items: actions, anchor: .bottomTrailing) { index in create(index) }
+            LumenTransport(isPlaying: $playing, isRecording: $recording)
             """#
         case .segmented:
             return #"""

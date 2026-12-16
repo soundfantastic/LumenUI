@@ -91,6 +91,9 @@ struct ContentView: View {
     @State private var manualProgress = 0.35
 
     @State private var uploadPhase: LumenButton.Phase = .idle
+    @State private var moreAction = "Try the buttons"
+    @State private var transportPlaying = false
+    @State private var transportRecording = false
     @State private var lastAction = "Tap a button"
     @State private var liked = false
     @State private var starred = true
@@ -284,6 +287,7 @@ struct ContentView: View {
         case .instruments: self.page { instrumentsTab }
         case .analysis: self.page { analysisTab }
         case .buttons: self.page { buttonsTab }
+        case .moreButtons: self.page { moreButtonsTab }
         case .segmented: self.page { segmentedTab }
         case .range: self.page { rangeTab }
         case .stepper: self.page { stepperTab }
@@ -803,6 +807,104 @@ struct ContentView: View {
                     + "rec \(recording ? "on" : "off") · mute \(muted ? "on" : "off") · solo \(soloed ? "on" : "off")")
         }
     }
+
+    // MARK: More buttons
+
+    private static let exportItems2 = [
+        LumenMenuItem("PDF", systemImage: "doc.richtext"),
+        LumenMenuItem("PNG", systemImage: "photo"),
+        LumenMenuItem("Stems", systemImage: "square.stack.3d.up")
+    ]
+
+    private static let createItems: [LumenRadialItem] = [
+        .init("Camera", systemImage: "camera.fill"),
+        .init("Photo", systemImage: "photo"),
+        .init("Voice", systemImage: "mic.fill"),
+        .init("Note", systemImage: "note.text")
+    ]
+
+    private var moreButtonsTab: some View {
+        VStack(spacing: 26) {
+            Text(moreAction)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    LumenButton("Continue", variant: .magnetic) { moreAction = "Magnetic pressed" }
+                        .frame(width: 170 * scale, height: 56 * scale)
+                    caption("Magnetic", "Move the pointer over it")
+                }
+                VStack(spacing: 8) {
+                    LumenButton("PLAY", variant: .neon) { moreAction = "Neon pressed" }
+                        .frame(width: 170 * scale, height: 60 * scale)
+                        .lumenStyle(Self.neonPink)
+                    caption("Neon", "Flickers on, flares on press")
+                }
+                VStack(spacing: 8) {
+                    LumenButton("FIRE", variant: .arcade) { moreAction = "Arcade pressed" }
+                        .frame(width: 90 * scale)
+                        .lumenStyle(.ember)
+                    caption("Arcade", "Press and hold")
+                }
+            }
+
+            HStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    LumenSlideToConfirm("Slide to delete", confirmedTitle: "Deleted") { moreAction = "Slid to delete" }
+                        .frame(width: 280 * scale, height: 52 * scale)
+                    caption("Slide to confirm", "Let go early and it springs back")
+                }
+                VStack(spacing: 8) {
+                    LumenSplitButton("Export", items: Self.exportItems2, style: .unfold,
+                                     action: { moreAction = "Exported (default)" }) { index in
+                        moreAction = "Exported as \(Self.exportItems2[index].title)"
+                    }
+                    .frame(height: 40 * scale)
+                    caption("Split button", "Main action, or the arrow for options")
+                }
+            }
+
+            HStack(spacing: 22) {
+                VStack(spacing: 8) {
+                    LumenCooldownButton("Resend code", duration: 10,
+                                        countdown: { "Resend in \($0) s" }) { moreAction = "Code sent" }
+                        .frame(width: 200 * scale, height: 48 * scale)
+                    caption("Cooldown", "Waits 10 s after a tap")
+                }
+                VStack(spacing: 8) {
+                    LumenDissolveButton("Delete") { moreAction = "Deleted (it comes back)" }
+                        .frame(width: 160 * scale, height: 48 * scale)
+                    caption("Dissolve", "Breaks into particles")
+                }
+            }
+
+            HStack(alignment: .bottom, spacing: 22) {
+                VStack(spacing: 8) {
+                    LumenActionButton("New", items: Self.createItems, anchor: .bottom) { index in
+                        moreAction = "New \(Self.createItems[index].title.lowercased())"
+                    }
+                    .frame(width: 260 * scale, height: 210 * scale)
+                    caption("Action button", "Tap to open; hover for the label")
+                }
+                VStack(spacing: 8) {
+                    LumenTransport(isPlaying: $transportPlaying, isRecording: $transportRecording,
+                                   buttons: [.rewind, .play, .stop, .record, .forward]) { kind in
+                        moreAction = "\(kind)"
+                    }
+                    .frame(width: 260 * scale, height: 60 * scale)
+                    caption("Transport", "\(transportPlaying ? "Playing" : "Stopped")\(transportRecording ? " · recording" : "")")
+                }
+            }
+        }
+    }
+
+    /// Hot pink for the neon tube.
+    private static let neonPink = LumenStyle(
+        accent: SIMD4<Float>(1.00, 0.35, 0.80, 1),
+        track: SIMD4<Float>(1, 1, 1, 0.10),
+        body: SIMD4<Float>(0.10, 0.08, 0.12, 1)
+    )
 
     // MARK: Segmented
 

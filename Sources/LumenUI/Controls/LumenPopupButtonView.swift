@@ -10,7 +10,8 @@ import AppKit
 /// A button that opens a Metal-drawn popup menu in one of five looks
 /// (`LumenMenuStyle`). Use it as an action menu (`onSelect` runs the action)
 /// or as a picker (`showsSelection`: the button shows the chosen item, which
-/// gets a checkmark).
+/// gets a checkmark). With `primaryAction` set it becomes a split button: an
+/// accent-filled main action with a small arrow segment that opens the menu.
 ///
 /// The menu is a separate Metal view placed over the window: on iOS over the
 /// whole window, with taps outside closing it; on macOS in the window's
@@ -42,6 +43,18 @@ public final class LumenPopupButtonView: LumenControlView {
         didSet { titleChanged() }
     }
 
+    /// Split button: the main action, run by the left segment. nil = a plain popup button.
+    public var primaryAction: (() -> Void)? {
+        didSet {
+            if (primaryAction == nil) != (oldValue == nil) {
+                invalidateIntrinsicContentSize()
+                setNeedsRender()
+            }
+        }
+    }
+
+    public var isSplit: Bool { primaryAction != nil }
+
     /// Called with the chosen item's index.
     public var onSelect: ((Int) -> Void)?
     public var onOpenChange: ((Bool) -> Void)?
@@ -59,6 +72,22 @@ public final class LumenPopupButtonView: LumenControlView {
     private var lastTime: CFTimeInterval = 0
     private let titleMask = LumenTextMask()
     private var pressMoved = false
+    private var pressedSegment = -1
+    private var hoverSegment = -1
+    private var segmentPress: Float = 0
+
+    /// Split button: 0 for the main segment, 1 for the menu segment (top-down x).
+    func segment(atX x: CGFloat) -> Int {
+        x >= bounds.width - splitSegmentWidth ? 1 : 0
+    }
+
+    private var splitSegmentWidth: CGFloat { min(max(bounds.height * 1.05, 30), 44) }
+
+    private func setHoverSegment(_ segment: Int) {
+        guard segment != hoverSegment else { return }
+        hoverSegment = segment
+        setNeedsRender()
+    }
 
     #if canImport(UIKit)
     private var backdrop: UIView?
@@ -156,7 +185,10 @@ public final class LumenPopupButtonView: LumenControlView {
         let dt = lastTime == 0 ? 1.0 / 60.0 : min(time - lastTime, 0.1)
         lastTime = time
         openAmount += (target - openAmount) * Float(1 - exp(-dt * 16))
-        if abs(target - openAmount) < 0.003 {
+        let pressTarget: Float = pressedSegment >= 0 ? 1 : 0
+        segmentPress += (pressTarget - segmentPress) * Float(1 - exp(-dt * 24))
+        if abs(pressTarget - segmentPress) < 0.003 { segmentPress = pressTarget }
+        if abs(target - openAmount) < 0.003 && segmentPress == pressTarget {
             openAmount = target
             lastTime = 0
             return base
@@ -175,23 +207,57 @@ public final class LumenPopupButtonView: LumenControlView {
         titleMask.update(text: displayedTitle, fontSize: fontSize, scale: scale)
 
         var rect = titleMask.centeredRect
-        // Left aligned after 12 points of padding, clipped before the chevron.
-        rect.x = Float(-bounds.width * 0.5 + 12 - 2)
         let hasText = titleMask.texture != nil
-        var info = LUPopupButtonInfo(
-            textRect: rect,
-            open: openAmount,
-            hasText: hasText ? 1 : 0,
-            chevronX: Float(bounds.width * 0.5 - chevronSpace * 0.5 - 2),
-            padding: 0
-        )
+        var info = LUPopupButtonInfo()
+        info.open = openAmount
+        info.hasText = hasText ? 1 : 0
+        if isSplit {
+            // Title centered in the main segment, chevron centered in the menu segment.
+            let segmentWidth = splitSegmentWidth
+            let mainCenter = (bounds.width - segmentWidth) * 0.5 - bounds.width * 0.5
+            rect.x = Float(mainCenter) - rect.z * 0.5
+            info.split = 1
+            info.dividerX = Float(bounds.width * 0.5 - segmentWidth)
+            info.chevronX = Float(bounds.width * 0.5 - segmentWidth * 0.5)
+            info.pressedSegment = segmentPress > 0.01 ? Float(lastPressedSegment) : -1
+            info.hoverSegment = Float(hoverSegment)
+            info.pressAmount = segmentPress
+        } else {
+            // Left aligned after 12 points of padding, clipped before the chevron.
+            rect.x = Float(-bounds.width * 0.5 + 12 - 2)
+            info.chevronX = Float(bounds.width * 0.5 - chevronSpace * 0.5 - 2)
+            info.pressedSegment = -1
+            info.hoverSegment = -1
+        }
+        info.textRect = rect
         encoder.setFragmentBytes(&info, length: MemoryLayout<LUPopupButtonInfo>.stride, index: 1)
         encoder.setFragmentTexture(hasText ? titleMask.texture : LumenTextMask.empty, index: 0)
     }
 
     private var preferredWidth: CGFloat {
+        if isSplit {
+            let width = LumenTextAtlas.measure([title], fontSize: 14).first ?? 40
+            return ceil(width + 36 + 40)
+        }
         let widths = LumenTextAtlas.measure(items.map(\.title) + [title], fontSize: 14)
         return ceil((widths.max() ?? 40) + 12 + chevronSpace + 8)
+    }
+
+    private var lastPressedSegment = -1
+
+    /// Split button press handling; returns true when the press opens the menu.
+    private func splitPressBegan(atX x: CGFloat) -> Bool {
+        pressedSegment = segment(atX: x)
+        lastPressedSegment = pressedSegment
+        setNeedsRender()
+        return pressedSegment == 1
+    }
+
+    private func splitPressEnded(inside: Bool) {
+        let segment = pressedSegment
+        pressedSegment = -1
+        setNeedsRender()
+        if segment == 0, inside, isEnabled { primaryAction?() }
     }
 
     #if canImport(UIKit)
@@ -251,15 +317,22 @@ extension LumenPopupButtonView {
 
     @objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
         switch recognizer.state {
-        case .began, .changed: hoverTarget = 1
-        default: hoverTarget = 0
+        case .began, .changed:
+            hoverTarget = 1
+            if isSplit { setHoverSegment(segment(atX: recognizer.location(in: self).x)) }
+        default:
+            hoverTarget = 0
+            setHoverSegment(-1)
         }
     }
 
     // Press opens the menu; dragging into it and releasing chooses an item.
+    // A split button's main segment runs `primaryAction` on release instead.
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isEnabled else { return }
+        guard isEnabled, let touch = touches.first else { return }
         pressedTarget = 1
+        pressMoved = false
+        if isSplit && !splitPressBegan(atX: touch.location(in: self).x) { return }
         showMenu()
     }
 
@@ -271,12 +344,19 @@ extension LumenPopupButtonView {
 
     public override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         pressedTarget = 0
+        if isSplit && pressedSegment == 0 {
+            let inside = touches.first.map { bounds.insetBy(dx: -16, dy: -16).contains($0.location(in: self)) } ?? false
+            splitPressEnded(inside: inside)
+            return
+        }
+        if isSplit { pressedSegment = -1 }
         guard pressMoved, let touch = touches.first, let point = menuPoint(touch.location(in: self)) else { return }
         menuView?.pointerReleased(at: point)
     }
 
     public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         pressedTarget = 0
+        if isSplit { splitPressEnded(inside: false) }
     }
 
     public override var accessibilityLabel: String? {
@@ -295,7 +375,7 @@ extension LumenPopupButtonView {
     }
 
     public override func accessibilityActivate() -> Bool {
-        showMenu()
+        if let primaryAction { primaryAction() } else { showMenu() }
         return true
     }
 }
@@ -410,19 +490,33 @@ extension LumenPopupButtonView {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: bounds,
-                                       options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
                                        owner: self, userInfo: nil))
     }
 
-    public override func mouseEntered(with event: NSEvent) { hoverTarget = 1 }
-    public override func mouseExited(with event: NSEvent) { hoverTarget = 0 }
+    public override func mouseEntered(with event: NSEvent) {
+        hoverTarget = 1
+        if isSplit { setHoverSegment(segment(atX: convert(event.locationInWindow, from: nil).x)) }
+    }
+
+    public override func mouseMoved(with event: NSEvent) {
+        if isSplit { setHoverSegment(segment(atX: convert(event.locationInWindow, from: nil).x)) }
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        hoverTarget = 0
+        setHoverSegment(-1)
+    }
+
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     // Press opens the menu; dragging into it and releasing chooses an item.
+    // A split button's main segment runs `primaryAction` on release instead.
     public override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
         pressedTarget = 1
         pressMoved = false
+        if isSplit && !splitPressBegan(atX: convert(event.locationInWindow, from: nil).x) { return }
         showMenu()
     }
 
@@ -436,6 +530,11 @@ extension LumenPopupButtonView {
     public override func mouseUp(with event: NSEvent) {
         pressedTarget = 0
         let local = convert(event.locationInWindow, from: nil)
+        if isSplit && pressedSegment == 0 {
+            splitPressEnded(inside: bounds.insetBy(dx: -16, dy: -16).contains(local))
+            return
+        }
+        if isSplit { pressedSegment = -1 }
         guard pressMoved, let point = menuPoint(local) else { return }
         menuView?.pointerReleased(at: point)
     }
@@ -445,7 +544,7 @@ extension LumenPopupButtonView {
     public override func accessibilityLabel() -> String? { title.isEmpty ? "Menu" : title }
 
     public override func accessibilityPerformPress() -> Bool {
-        showMenu()
+        if let primaryAction { primaryAction() } else { showMenu() }
         return true
     }
 

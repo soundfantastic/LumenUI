@@ -122,6 +122,58 @@ enum Fixtures {
         ControlFixture(name: "button-keycap", size: CGSize(width: 72, height: 72)) {
             button(.keycap)
         },
+        ControlFixture(name: "button-magnetic", size: CGSize(width: 200, height: 60)) {
+            button(.magnetic)
+        },
+        ControlFixture(name: "button-neon", size: CGSize(width: 200, height: 64)) {
+            let v = button(.neon)
+            v.title = "PLAY"
+            return v
+        },
+        ControlFixture(name: "button-arcade", size: CGSize(width: 96, height: 96)) {
+            let v = button(.arcade)
+            v.title = "FIRE"
+            return v
+        },
+        ControlFixture(name: "button-cooldown", size: CGSize(width: 200, height: 52)) {
+            let v = button(.cooldown)
+            v.title = "Resend code"
+            v.cooldownDuration = 30
+            v.cooldownTitle = { "Resend in \($0) s" }
+            v.startCooldown()
+            return v
+        },
+        ControlFixture(name: "button-dissolve", size: CGSize(width: 160, height: 52)) {
+            let v = button(.dissolve)
+            v.title = "Delete"
+            return v
+        },
+        ControlFixture(name: "slide-to-confirm", size: CGSize(width: 280, height: 52)) {
+            let v = prepare(LumenSlideButtonView(frame: .zero))
+            v.title = "Slide to delete"
+            return v
+        },
+        ControlFixture(name: "split-button", size: CGSize(width: 170, height: 40)) {
+            let v = prepare(LumenPopupButtonView(frame: .zero))
+            v.title = "Export"
+            v.items = menuItems
+            v.primaryAction = {}
+            return v
+        },
+        ControlFixture(name: "action-button-open", size: CGSize(width: 240, height: 200)) {
+            let v = prepare(LumenActionButtonView(frame: .zero))
+            v.title = "New"
+            v.items = Array(items.prefix(3))
+            v.open()
+            return v
+        },
+        ControlFixture(name: "transport", size: CGSize(width: 220, height: 64)) {
+            let v = prepare(LumenTransportView(frame: .zero))
+            v.buttons = [.rewind, .play, .stop, .record, .forward]
+            v.isPlaying = true
+            v.isRecording = true
+            return v
+        },
         ControlFixture(name: "segmented", size: CGSize(width: 260, height: 36)) {
             let v = prepare(LumenSegmentedView(frame: .zero))
             v.titles = ["Day", "Week", "Month"]

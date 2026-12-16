@@ -260,7 +260,11 @@ typedef struct {
     float open;               // animated 0...1, turns the chevron
     float hasText;
     float chevronX;           // chevron center x
-    float padding;
+    float split;              // 1: split button (main action + menu segment)
+    float dividerX;           // split: x of the seam between the segments
+    float pressedSegment;     // split: -1 none, 0 main, 1 menu
+    float hoverSegment;       // split: -1 none, 0 main, 1 menu
+    float pressAmount;        // split: animated press of pressedSegment
 } LUPopupButtonInfo;
 
 // Popup menus. Every look draws up to LU_MENU_MAX item slots; the Swift side
@@ -513,5 +517,54 @@ typedef struct {
     unsigned int sampleCount;
     float padding[3];
 } LUWaveformColumnsInfo;
+
+// Slide to confirm. Positions in points, centered, y up.
+typedef struct {
+    simd_float4 textRect;      // title mask (texture 0)
+    simd_float4 doneRect;      // confirmed title mask (texture 1)
+    simd_float4 track;         // x, y (bottom-left), width, height
+    simd_float4 doneColor;
+    float thumbX;              // thumb left edge
+    float stretch;             // extra thumb length while it moves fast
+    float stretchSide;         // +1 the thumb trails to the left, -1 to the right
+    float done;                // animated 0...1 once confirmed
+    float progress;            // 0...1 along the track
+    float hasText;
+    float hasDone;
+    float padding;
+} LUSlideInfo;
+
+// Morphing action button. Positions in points, centered, y up.
+#define LU_ACTION_MAX 6
+
+typedef struct {
+    simd_float4 items[LU_ACTION_MAX];  // x, y, scale 0...1, highlight 0...1
+    simd_float4 labelRect;             // hub label mask (texture 1)
+    simd_float2 hub;                   // main button centre
+    float hubRadius;
+    float itemRadius;
+    float open;                        // 0...1
+    float labelWidth;                  // how far the hub stretches into a pill, points
+    float labelSide;                   // +1 the pill grows right, -1 left
+    float hasLabel;
+    float iconSize;
+    float iconCells;
+    int count;
+    int pressedIndex;                  // -1 none, 0..<count items, count = the hub
+    float hubPress;
+    float padding[3];
+} LUActionButtonInfo;
+
+// Transport buttons. Positions in points, centered, y up.
+#define LU_TRANSPORT_MAX 6
+
+typedef struct {
+    simd_float4 buttons[LU_TRANSPORT_MAX];  // x, y, radius, kind (0 play, 1 stop, 2 record, 3 rewind, 4 forward)
+    simd_float4 state[LU_TRANSPORT_MAX];    // pressed, hover, active (playing / recording), play-to-pause morph
+    simd_float4 group;                      // joined: x, y (bottom-left), width, height; width 0 = separate
+    float time;
+    int count;
+    float padding[2];
+} LUTransportInfo;
 
 #endif

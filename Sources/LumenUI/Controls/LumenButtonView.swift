@@ -7,7 +7,7 @@ import UIKit
 import AppKit
 #endif
 
-/// Shader-rendered button with six variants, each in its own shader file:
+/// Shader-rendered button with eleven variants, each in its own shader file:
 ///
 /// - `.ripple`: ripples from the touch point; `phase` shows loading dots and a done checkmark.
 /// - `.aurora`: colored light orbits the border.
@@ -15,9 +15,14 @@ import AppKit
 /// - `.holdToConfirm`: fills while held, fires `action` when full.
 /// - `.burst`: icon toggle (heart or star) that pops and bursts when turned on.
 /// - `.keycap`: physical key with travel and a latching LED.
+/// - `.magnetic`: leans toward the pointer, with a highlight that follows it.
+/// - `.neon`: a glowing glass tube that flickers on and flares when pressed.
+/// - `.arcade`: a domed button in a chrome ring that lights up from inside.
+/// - `.cooldown`: after a tap, light traces the border until it can be used again.
+/// - `.dissolve`: after a tap, the button breaks into particles and drifts away.
 ///
 /// Usable directly from UIKit / AppKit, or through `LumenButton`, `LumenHoldButton`,
-/// `LumenIconToggle` and `LumenKeycap` in SwiftUI.
+/// `LumenIconToggle`, `LumenKeycap`, `LumenCooldownButton` and `LumenDissolveButton` in SwiftUI.
 public final class LumenButtonView: LumenControlView {
 
     public enum Variant: String {
@@ -27,6 +32,11 @@ public final class LumenButtonView: LumenControlView {
         case holdToConfirm = "hold"
         case burst
         case keycap
+        case magnetic
+        case neon
+        case arcade
+        case cooldown
+        case dissolve
     }
 
     public enum Icon {
@@ -42,7 +52,11 @@ public final class LumenButtonView: LumenControlView {
     }
 
     public var variant: Variant = .ripple {
-        didSet { if variant != oldValue { setNeedsRender() } }
+        didSet {
+            guard variant != oldValue else { return }
+            igniteAge = 0
+            setNeedsRender()
+        }
     }
 
     public var title: String = "" {
@@ -84,6 +98,24 @@ public final class LumenButtonView: LumenControlView {
 
     public var holdDuration: Double = 1.2
 
+    /// Cooldown: seconds before the button can be used again.
+    public var cooldownDuration: Double = 30
+
+    /// Cooldown: the title while cooling down, from the whole seconds left.
+    public var cooldownTitle: (Int) -> String = { "Wait \($0) s" } {
+        didSet { setNeedsRender() }
+    }
+
+    /// Dissolve: seconds after which the button comes back; nil keeps it gone
+    /// until `restore()`.
+    public var dissolveRestoresAfter: Double? = 2
+
+    /// Cooldown: true while the button waits.
+    public var isCoolingDown: Bool { cooldownRemaining > 0 }
+
+    /// Dissolve: true from the tap until the button is back.
+    public var isDissolved: Bool { dissolveAge >= 0 || visibility < 1 || isGone }
+
     /// nil = variant default (pill for ripple and jelly).
     public var cornerRadius: CGFloat? {
         didSet { if cornerRadius != oldValue { setNeedsRender() } }
@@ -120,6 +152,25 @@ public final class LumenButtonView: LumenControlView {
     private var onAmount: Double = 0
     private var clock: Double = 0
     private var lastTime: CFTimeInterval = 0
+    // Magnetic
+    private var pointer: CGPoint?
+    private var lastPointer = CGPoint.zero
+    private var presence: Double = 0
+    private var magnet = SIMD2<Double>(0, 0)
+    private var magnetVelocity = SIMD2<Double>(0, 0)
+    // Neon
+    private var igniteAge: Double = 0
+    // Arcade
+    private var travel: Double = 0
+    private var travelVelocity: Double = 0
+    private var glow: Double = 0
+    // Cooldown
+    private var cooldownRemaining: Double = 0
+    private var cooldownStateTime: Double = 10
+    // Dissolve
+    private var dissolveAge: Double = -1
+    private var visibility: Double = 1
+    private var isGone = false
     private let textMask = LumenTextMask()
 
     public override var fragmentFunctionName: String {
@@ -146,7 +197,8 @@ public final class LumenButtonView: LumenControlView {
 
     /// `point` in points, centered, y up.
     private func pressBegan(at point: CGPoint) {
-        guard isEnabled else { return }
+        guard isEnabled, !isCoolingDown, !isDissolved else { return }
+        pointerMoved(to: point)
         isTracking = true
         pressInside = true
         pressedTarget = 1
@@ -189,7 +241,72 @@ public final class LumenButtonView: LumenControlView {
             toggle()
         case .keycap:
             if isLatching { toggle() } else { action?() }
+        case .magnetic, .neon, .arcade:
+            action?()
+        case .cooldown:
+            action?()
+            startCooldown()
+        case .dissolve:
+            action?()
+            dissolve()
         }
+    }
+
+    // MARK: Cooldown and dissolve
+
+    /// Starts the cooldown without a tap (for example when a code was just sent).
+    public func startCooldown() {
+        guard cooldownDuration > 0 else { return }
+        cooldownRemaining = cooldownDuration
+        cooldownStateTime = 0
+        setNeedsRender()
+    }
+
+    /// Ends the cooldown early.
+    public func endCooldown() {
+        guard isCoolingDown else { return }
+        cooldownRemaining = 0
+        cooldownStateTime = 0
+        setNeedsRender()
+    }
+
+    /// Breaks the button into particles (without calling `action`).
+    public func dissolve() {
+        guard dissolveAge < 0, !isGone else { return }
+        if reduceMotion {
+            dissolveAge = -1
+            isGone = true
+            visibility = 0
+            scheduleRestoreIfNeeded()
+        } else {
+            dissolveAge = 0
+        }
+        setNeedsRender()
+    }
+
+    /// Brings a dissolved button back.
+    public func restore() {
+        guard isGone || dissolveAge >= 0 else { return }
+        dissolveAge = -1
+        isGone = false
+        visibility = reduceMotion ? 1 : 0
+        restoreDeadline = nil
+        setNeedsRender()
+    }
+
+    private var restoreDeadline: Double?
+
+    private func scheduleRestoreIfNeeded() {
+        restoreDeadline = dissolveRestoresAfter.map { clock + $0 }
+    }
+
+    // MARK: Pointer
+
+    /// Pointer position for the magnetic variant, centered and y up; nil when it left.
+    private func pointerMoved(to point: CGPoint?) {
+        pointer = point
+        if let point { lastPointer = point }
+        if variant == .magnetic { setNeedsRender() }
     }
 
     private func pressCancelled() {
@@ -237,6 +354,16 @@ public final class LumenButtonView: LumenControlView {
             toggle()
         case .keycap:
             if isLatching { toggle() } else { action?() }
+        case .magnetic, .neon, .arcade:
+            action?()
+        case .cooldown:
+            guard !isCoolingDown else { return }
+            action?()
+            startCooldown()
+        case .dissolve:
+            guard !isDissolved else { return }
+            action?()
+            dissolve()
         }
     }
 
@@ -316,6 +443,88 @@ public final class LumenButtonView: LumenControlView {
             busy = true
         }
 
+        if variant == .magnetic {
+            let presenceTarget: Double = pointer != nil && isEnabled ? 1 : 0
+            presence += (presenceTarget - presence) * (1 - exp(-dt * 12))
+            if abs(presenceTarget - presence) < 0.002 { presence = presenceTarget } else { busy = true }
+            var target = SIMD2<Double>(0, 0)
+            if let pointer, isEnabled, !reduceMotion {
+                let limit = SIMD2<Double>(Double(bounds.width) * 0.5, Double(bounds.height) * 0.5)
+                target = SIMD2<Double>(max(-limit.x, min(limit.x, pointer.x)) * 0.06,
+                                       max(-limit.y, min(limit.y, pointer.y)) * 0.1)
+            }
+            let acceleration = (target - magnet) * 260 - magnetVelocity * 22
+            magnetVelocity += acceleration * dt
+            magnet += magnetVelocity * dt
+            let offset = target - magnet
+            if abs(offset.x) + abs(offset.y) < 0.01 && abs(magnetVelocity.x) + abs(magnetVelocity.y) < 0.05 {
+                magnet = target
+                magnetVelocity = .zero
+            } else {
+                busy = true
+            }
+        }
+
+        if variant == .neon {
+            igniteAge += dt
+            busy = !reduceMotion || igniteAge < 1.2 || busy
+        }
+
+        if variant == .arcade {
+            let target: Double = isTracking && pressInside ? 1 : 0
+            if reduceMotion {
+                travel = target
+                travelVelocity = 0
+            } else {
+                let acceleration = (target - travel) * 900 - travelVelocity * 26
+                travelVelocity += acceleration * dt
+                travel += travelVelocity * dt
+            }
+            if abs(target - travel) < 0.002 && abs(travelVelocity) < 0.01 {
+                travel = target
+                travelVelocity = 0
+            } else {
+                busy = true
+            }
+            let glowTarget = target
+            glow += (glowTarget - glow) * (1 - exp(-dt * (glowTarget > glow ? 30 : 5)))
+            if abs(glowTarget - glow) < 0.003 { glow = glowTarget } else { busy = true }
+        }
+
+        if variant == .cooldown {
+            cooldownStateTime += dt
+            if cooldownRemaining > 0 {
+                cooldownRemaining = max(0, cooldownRemaining - dt)
+                if cooldownRemaining == 0 {
+                    cooldownStateTime = 0
+                }
+                busy = true
+            } else if cooldownStateTime < 0.8 {
+                busy = true
+            }
+        }
+
+        if variant == .dissolve {
+            if dissolveAge >= 0 {
+                dissolveAge += dt
+                if dissolveAge > 1.8 {
+                    dissolveAge = -1
+                    isGone = true
+                    visibility = 0
+                    scheduleRestoreIfNeeded()
+                }
+                busy = true
+            } else if isGone {
+                if let deadline = restoreDeadline {
+                    if clock >= deadline { restore() }
+                    busy = true
+                }
+            } else if visibility < 1 {
+                visibility = min(1, visibility + dt * 3)
+                busy = true
+            }
+        }
+
         let onTarget: Double = isOn ? 1 : 0
         onAmount = reduceMotion ? onTarget : onAmount + (onTarget - onAmount) * (1 - exp(-dt * 14))
         if abs(onTarget - onAmount) > 0.002 { busy = true } else { onAmount = onTarget }
@@ -343,9 +552,16 @@ public final class LumenButtonView: LumenControlView {
         switch variant {
         case .burst: displayTitle = ""
         case .holdToConfirm: displayTitle = confirmedTime != nil ? confirmedTitle : title
+        case .cooldown: displayTitle = isCoolingDown ? cooldownTitle(Int(cooldownRemaining.rounded(.up))) : title
         default: displayTitle = title
         }
-        var fontSize = variant == .keycap ? min(max(height * 0.2, 9), 15) : min(max(height * 0.34, 10), 18)
+        var fontSize: CGFloat
+        switch variant {
+        case .keycap: fontSize = min(max(height * 0.2, 9), 15)
+        case .arcade: fontSize = min(max(height * 0.16, 9), 16)
+        case .neon: fontSize = min(max(height * 0.32, 10), 20)
+        default: fontSize = min(max(height * 0.34, 10), 18)
+        }
         if variant == .keycap, !displayTitle.isEmpty {
             // Shrink the legend to fit the key face (its width minus the walls and a margin).
             let available = max(bounds.width - 20, 1)
@@ -359,15 +575,38 @@ public final class LumenButtonView: LumenControlView {
         case .ripple, .jelly: corner = cornerRadius ?? height * 0.5
         case .aurora, .holdToConfirm: corner = cornerRadius ?? 12
         case .keycap: corner = cornerRadius ?? 10
-        case .burst: corner = 0
+        case .magnetic, .cooldown, .dissolve: corner = cornerRadius ?? 14
+        case .neon: corner = cornerRadius ?? height * 0.5
+        case .burst, .arcade: corner = 0
         }
 
-        let fill = variant == .holdToConfirm ? style.clipColor : style.accent
+        let fill = variant == .holdToConfirm || variant == .dissolve ? style.clipColor : style.accent
         var slots = ripples
         while slots.count < 4 { slots.append(SIMD4<Float>(0, 0, -1, 0)) }
+        if variant == .magnetic {
+            slots[0] = SIMD4<Float>(Float(lastPointer.x), Float(lastPointer.y), Float(presence), 0)
+            slots[1] = SIMD4<Float>(Float(magnet.x), Float(magnet.y), 0, 0)
+        }
 
-        let phaseValue: Float
-        let phaseElapsed: Double
+        var phaseValue: Float
+        var phaseElapsed: Double
+        var progressValue = Float(variant == .holdToConfirm ? holdProgress : pop)
+        var burstValue = Float(burstTime)
+        var onValue = Float(onAmount)
+        switch variant {
+        case .neon:
+            burstValue = Float(reduceMotion ? 10 : min(igniteAge, 10))
+        case .arcade:
+            progressValue = Float(travel)
+            onValue = Float(glow)
+        case .cooldown:
+            progressValue = Float(cooldownDuration > 0 ? cooldownRemaining / cooldownDuration : 0)
+        case .dissolve:
+            burstValue = Float(dissolveAge)
+            onValue = Float(isGone ? 0 : visibility)
+        default:
+            break
+        }
         if variant == .holdToConfirm {
             phaseValue = confirmedTime != nil ? 2 : 0
             phaseElapsed = confirmedTime ?? 0
@@ -379,6 +618,10 @@ public final class LumenButtonView: LumenControlView {
             }
             phaseElapsed = phaseTime
         }
+        if variant == .cooldown {
+            phaseValue = isCoolingDown ? 1 : 0
+            phaseElapsed = cooldownStateTime
+        }
 
         let hasText = textMask.texture != nil && !displayTitle.isEmpty
         var info = LUButtonInfo(
@@ -388,16 +631,16 @@ public final class LumenButtonView: LumenControlView {
             textColor: variant == .holdToConfirm ? SIMD4<Float>(0.96, 0.96, 0.97, 1) : style.labelColor,
             inkColor: Self.ink(on: fill),
             ripples: (slots[0], slots[1], slots[2], slots[3]),
-            progress: Float(variant == .holdToConfirm ? holdProgress : pop),
+            progress: progressValue,
             phase: phaseValue,
             phaseTime: Float(phaseElapsed),
             squashX: Float(squash.x),
             squashY: Float(squash.y),
-            burstTime: Float(burstTime),
-            onAmount: Float(onAmount),
+            burstTime: burstValue,
+            onAmount: onValue,
             cornerRadius: Float(corner),
             hasText: hasText ? 1 : 0,
-            time: Float(clock.truncatingRemainder(dividingBy: 3600)),
+            time: Float(variant == .neon && reduceMotion ? 0 : clock.truncatingRemainder(dividingBy: 3600)),
             icon: icon == .heart ? 0 : 1,
             padding: 0
         )
@@ -424,8 +667,12 @@ public final class LumenButtonView: LumenControlView {
 
     @objc private func handleHover(_ gesture: UIHoverGestureRecognizer) {
         switch gesture.state {
-        case .began, .changed: hoverTarget = 1
-        default: hoverTarget = 0
+        case .began, .changed:
+            hoverTarget = 1
+            pointerMoved(to: centered(gesture.location(in: self), yDown: true))
+        default:
+            hoverTarget = 0
+            if !isTracking { pointerMoved(to: nil) }
         }
     }
 
@@ -438,6 +685,7 @@ public final class LumenButtonView: LumenControlView {
     public override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesMoved(touches, with: event)
         guard let touch = touches.first else { return }
+        if isTracking { pointerMoved(to: centered(touch.location(in: self), yDown: true)) }
         pressMoved(inside: hitArea.contains(touch.location(in: self)))
     }
 
@@ -445,11 +693,13 @@ public final class LumenButtonView: LumenControlView {
         super.touchesEnded(touches, with: event)
         guard let touch = touches.first else { return }
         pressEnded(inside: hitArea.contains(touch.location(in: self)))
+        pointerMoved(to: nil)
     }
 
     public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesCancelled(touches, with: event)
         pressCancelled()
+        pointerMoved(to: nil)
     }
 
     public override var accessibilityTraits: UIAccessibilityTraits {
@@ -466,6 +716,7 @@ public final class LumenButtonView: LumenControlView {
         get {
             if isToggle { return isOn ? "On" : "Off" }
             if variant == .ripple && phase == .loading { return "Loading" }
+            if isCoolingDown { return cooldownTitle(Int(cooldownRemaining.rounded(.up))) }
             return nil
         }
         set { super.accessibilityValue = newValue }
@@ -496,31 +747,50 @@ public final class LumenButtonView: LumenControlView {
     }
 
     public override func mouseDragged(with event: NSEvent) {
-        pressMoved(inside: hitArea.contains(convert(event.locationInWindow, from: nil)))
+        let point = convert(event.locationInWindow, from: nil)
+        if isTracking { pointerMoved(to: centered(point, yDown: isFlipped)) }
+        pressMoved(inside: hitArea.contains(point))
     }
 
     public override func mouseUp(with event: NSEvent) {
-        pressEnded(inside: hitArea.contains(convert(event.locationInWindow, from: nil)))
+        let point = convert(event.locationInWindow, from: nil)
+        pressEnded(inside: hitArea.contains(point))
+        if !bounds.contains(point) { pointerMoved(to: nil) }
     }
 
     public override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let hoverArea { removeTrackingArea(hoverArea) }
         let area = NSTrackingArea(rect: bounds,
-                                  options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                  options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
                                   owner: self,
                                   userInfo: nil)
         addTrackingArea(area)
         hoverArea = area
     }
 
-    public override func mouseEntered(with event: NSEvent) { hoverTarget = 1 }
-    public override func mouseExited(with event: NSEvent) { hoverTarget = 0 }
+    public override func mouseEntered(with event: NSEvent) {
+        hoverTarget = 1
+        pointerMoved(to: centered(convert(event.locationInWindow, from: nil), yDown: isFlipped))
+    }
+
+    public override func mouseMoved(with event: NSEvent) {
+        pointerMoved(to: centered(convert(event.locationInWindow, from: nil), yDown: isFlipped))
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        hoverTarget = 0
+        if !isTracking { pointerMoved(to: nil) }
+    }
 
     public override func isAccessibilityElement() -> Bool { true }
     public override func accessibilityRole() -> NSAccessibility.Role? { isToggle ? .checkBox : .button }
     public override func accessibilityLabel() -> String? { accessibilityTitle ?? title }
-    public override func accessibilityValue() -> Any? { isToggle ? NSNumber(value: isOn ? 1 : 0) : nil }
+    public override func accessibilityValue() -> Any? {
+        if isToggle { return NSNumber(value: isOn ? 1 : 0) }
+        if isCoolingDown { return cooldownTitle(Int(cooldownRemaining.rounded(.up))) }
+        return nil
+    }
 
     public override func accessibilityPerformPress() -> Bool {
         activate()

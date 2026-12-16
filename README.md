@@ -21,8 +21,14 @@ Every control is drawn entirely by a fragment shader using signed distance field
 | | `LumenMeter` | Segmented level meter with peak hold and clip light, fed by `LumenMeterSource` |
 | **Switches** | `LumenToggle` | Pill toggle |
 | | `LumenStompButton` | Guitar-pedal footswitch, latching or momentary |
-| **Buttons** | `LumenButton` | Variants `.ripple`, `.aurora`, `.jelly`, `.keycap`; optional loading/done phase |
+| **Buttons** | `LumenButton` | Variants `.ripple`, `.aurora`, `.jelly`, `.keycap`, `.magnetic` (leans toward the pointer), `.neon` (flickering glass tube), `.arcade` (lit dome in a chrome ring); optional loading/done phase |
 | | `LumenHoldButton` | Hold to confirm |
+| | `LumenSlideToConfirm` | Drag the thumb to the end; it stretches like liquid and springs back if let go early |
+| | `LumenSplitButton` | Main action plus an arrow segment that opens a Lumen menu |
+| | `LumenCooldownButton` | Light traces the border while it waits, with a countdown title |
+| | `LumenDissolveButton` | Breaks into particles after a destructive action |
+| | `LumenActionButton` | Floating button that fans out into actions with a gooey bridge; stretches into a labelled pill on hover |
+| | `LumenTransport` | Play/pause morph, stop, record (pulsing), rewind and forward, joined or separate |
 | | `LumenIconToggle` | Heart or star with a particle burst |
 | | `LumenKeycap` | Latching keycap |
 | **General** | `LumenProgressRing` | Determinate with percentage, or indeterminate |

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Tap button: `.ripple` (default), `.aurora`, `.jelly` or a momentary `.keycap`.
+/// Tap button: `.ripple` (default), `.aurora`, `.jelly`, a momentary `.keycap`,
+/// `.magnetic`, `.neon` or `.arcade`.
 ///
 ///     LumenButton("Continue") { submit() }
 ///         .frame(width: 180, height: 48)
@@ -13,9 +14,13 @@ import SwiftUI
 ///
 ///     LumenButton("Get started", variant: .aurora) { start() }
 ///         .frame(width: 180, height: 60)       // aurora keeps 8 pt around for its glow
+///
+///     LumenButton("Continue", variant: .magnetic) { next() }   // 6 pt around for its lean
+///     LumenButton("PLAY", variant: .neon) { play() }           // 8 pt around for its glow
+///     LumenButton("FIRE", variant: .arcade) { fire() }         // round, keeps a square shape
 public struct LumenButton: View {
     public enum Variant {
-        case ripple, aurora, jelly, keycap
+        case ripple, aurora, jelly, keycap, magnetic, neon, arcade
     }
 
     public typealias Phase = LumenButtonView.Phase
@@ -44,6 +49,9 @@ public struct LumenButton: View {
         case .aurora: .aurora
         case .jelly: .jelly
         case .keycap: .keycap
+        case .magnetic: .magnetic
+        case .neon: .neon
+        case .arcade: .arcade
         }
     }
 
@@ -55,7 +63,7 @@ public struct LumenButton: View {
             isLatching: false,
             cornerRadius: cornerRadius,
             action: action))
-        if variant == .keycap {
+        if variant == .keycap || variant == .arcade {
             button.aspectRatio(1, contentMode: .fit)
         } else {
             button
@@ -93,6 +101,73 @@ public struct LumenHoldButton: View {
             confirmedTitle: confirmedTitle,
             holdDuration: holdDuration,
             cornerRadius: cornerRadius,
+            action: action))
+    }
+}
+
+/// Button that can't be used again for a while after a tap: light traces its
+/// border while it waits, and the title counts down.
+///
+///     LumenCooldownButton("Resend code", duration: 30,
+///                         countdown: { "Resend in \($0) s" }) { sendCode() }
+///         .frame(width: 200, height: 48)
+public struct LumenCooldownButton: View {
+    private let title: String
+    private let duration: Double
+    private let countdown: (Int) -> String
+    private let cornerRadius: CGFloat?
+    private let action: () -> Void
+
+    public init(_ title: String,
+                duration: Double = 30,
+                countdown: @escaping (Int) -> String = { "Wait \($0) s" },
+                cornerRadius: CGFloat? = nil,
+                action: @escaping () -> Void) {
+        self.title = title
+        self.duration = duration
+        self.countdown = countdown
+        self.cornerRadius = cornerRadius
+        self.action = action
+    }
+
+    public var body: some View {
+        LumenButtonRepresentable(configuration: .init(
+            variant: .cooldown,
+            title: title,
+            cornerRadius: cornerRadius,
+            cooldownDuration: duration,
+            cooldownTitle: countdown,
+            action: action))
+    }
+}
+
+/// Destructive button that breaks into particles when tapped. It comes back
+/// after `restoresAfter` seconds, or stays gone when that is nil.
+///
+///     LumenDissolveButton("Delete") { deleteItem() }
+///         .frame(width: 160, height: 48)
+public struct LumenDissolveButton: View {
+    private let title: String
+    private let restoresAfter: Double?
+    private let cornerRadius: CGFloat?
+    private let action: () -> Void
+
+    public init(_ title: String,
+                restoresAfter: Double? = 2,
+                cornerRadius: CGFloat? = nil,
+                action: @escaping () -> Void) {
+        self.title = title
+        self.restoresAfter = restoresAfter
+        self.cornerRadius = cornerRadius
+        self.action = action
+    }
+
+    public var body: some View {
+        LumenButtonRepresentable(configuration: .init(
+            variant: .dissolve,
+            title: title,
+            cornerRadius: cornerRadius,
+            dissolveRestoresAfter: restoresAfter,
             action: action))
     }
 }
@@ -161,6 +236,9 @@ struct LumenButtonRepresentable {
         var icon: LumenButtonView.Icon = .heart
         var holdDuration: Double = 1.2
         var cornerRadius: CGFloat? = nil
+        var cooldownDuration: Double = 30
+        var cooldownTitle: (Int) -> String = { "Wait \($0) s" }
+        var dissolveRestoresAfter: Double? = 2
         var action: () -> Void = {}
     }
 
@@ -203,6 +281,9 @@ struct LumenButtonRepresentable {
         view.isLatching = c.isLatching
         view.holdDuration = c.holdDuration
         view.cornerRadius = c.cornerRadius
+        view.cooldownDuration = c.cooldownDuration
+        view.cooldownTitle = c.cooldownTitle
+        view.dissolveRestoresAfter = c.dissolveRestoresAfter
         view.style = style
         view.isEnabled = isEnabled
         view.reduceMotion = reduceMotion

@@ -17,13 +17,15 @@ final class ShaderTests: XCTestCase {
                 s.rangeSliderFragment, s.colorWheelFragment, s.gaugeFragment,
                 s.radialMenuFragment, s.tabBarFragment, s.textFieldFragment, s.stepperFragment, s.popupButtonFragment, s.tooltipFragment, s.toastFragment, s.listRowFragment, s.pianoFragment, s.eqFragment,
                 s.sequencerFragment, s.fretboardFragment, s.tunerFragment, s.padGridFragment,
-                s.waveformFragment, s.vectorscopeFragment]
+                s.waveformFragment, s.vectorscopeFragment, s.slideButtonFragment,
+                s.actionButtonFragment, s.transportFragment]
             + LumenMenuStyle.allCases.map { "\(s.menuFragmentPrefix)_\($0.rawValue)_fragment" }
     }
 
     private var buttonFragments: [String] {
         let prefix = LumenStyle.default.buttonFragmentPrefix
-        let variants: [LumenButtonView.Variant] = [.ripple, .aurora, .jelly, .holdToConfirm, .burst, .keycap]
+        let variants: [LumenButtonView.Variant] = [.ripple, .aurora, .jelly, .holdToConfirm, .burst, .keycap,
+                                                   .magnetic, .neon, .arcade, .cooldown, .dissolve]
         return variants.map { "\(prefix)_\($0.rawValue)_fragment" }
     }
 
@@ -66,6 +68,14 @@ final class ShaderTests: XCTestCase {
         "lumen_button_hold_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_burst_fragment": MemoryLayout<LUButtonInfo>.stride,
         "lumen_button_keycap_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_magnetic_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_neon_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_arcade_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_cooldown_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_dissolve_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_slide_button_fragment": MemoryLayout<LUSlideInfo>.stride,
+        "lumen_action_button_fragment": MemoryLayout<LUActionButtonInfo>.stride,
+        "lumen_transport_fragment": MemoryLayout<LUTransportInfo>.stride,
     ]
 
     func testEveryStyleFragmentExists() throws {

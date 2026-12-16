@@ -74,10 +74,12 @@ struct LumenPopupButtonRepresentable {
     let style: LumenStyle
     let isEnabled: Bool
     let reduceMotion: Bool
+    var primaryAction: (() -> Void)? = nil
 
     final class Coordinator {
         var selection: Binding<Int>?
         var action: (Int) -> Void
+        var primaryAction: (() -> Void)?
 
         init(selection: Binding<Int>?, action: @escaping (Int) -> Void) {
             self.selection = selection
@@ -102,6 +104,10 @@ struct LumenPopupButtonRepresentable {
     private func updateButton(_ view: LumenPopupButtonView, coordinator: Coordinator) {
         coordinator.selection = selection
         coordinator.action = action
+        coordinator.primaryAction = primaryAction
+        if (primaryAction == nil) != (view.primaryAction == nil) {
+            view.primaryAction = primaryAction == nil ? nil : { coordinator.primaryAction?() }
+        }
 
         view.title = title
         if view.items != items { view.items = items }
