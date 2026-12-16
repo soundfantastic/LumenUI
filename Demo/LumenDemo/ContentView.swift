@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, stress
+        case knobs, sliders, switches, xyPad, wheels, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -31,11 +31,22 @@ struct ContentView: View {
     @State private var chorusOn = false
     @State private var tapHeld = false
 
+    @State private var cutoff = 0.6
+    @State private var resonance = 0.35
+    @State private var joyX = 0.0
+    @State private var joyY = 0.0
+
+    @State private var pitchBend = 0.0
+    @State private var modulation = 0.25
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
     @State private var gridToggles = (0..<12).map { $0.isMultiple(of: 2) }
     @State private var gridStomps = (0..<6).map { $0.isMultiple(of: 3) }
+    @State private var gridPadX = [0.3, 0.7]
+    @State private var gridPadY = [0.7, 0.3]
+    @State private var gridWheels = [0.0, 0.5, -0.5, 0.25]
 
     @State private var animateStress = false
     @State private var frameMeter = FrameRateMeter()
@@ -60,6 +71,14 @@ struct ContentView: View {
                 page { switchesTab }
                     .tabItem { Label("Switches", systemImage: "switch.2") }
                     .tag(Tab.switches)
+
+                page { xyPadTab }
+                    .tabItem { Label("XY pad", systemImage: "arrow.up.and.down.and.arrow.left.and.right") }
+                    .tag(Tab.xyPad)
+
+                page { wheelsTab }
+                    .tabItem { Label("Wheels", systemImage: "slider.vertical.3") }
+                    .tag(Tab.wheels)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -213,6 +232,47 @@ struct ContentView: View {
         }
     }
 
+    // MARK: XY pad
+
+    private var xyPadTab: some View {
+        HStack(alignment: .top, spacing: 32) {
+            VStack(spacing: 10) {
+                LumenXYPad("Filter", x: $cutoff, y: $resonance,
+                           defaultX: 0.6, defaultY: 0.35) { isEditing = $0 }
+                    .frame(width: 200 * scale, height: 200 * scale)
+                caption("Filter", "cutoff \(Int(cutoff * 100))  ·  res \(Int(resonance * 100))")
+            }
+
+            VStack(spacing: 10) {
+                LumenXYPad("Joystick", x: $joyX, y: $joyY, in: -1...1, -1...1,
+                           defaultX: 0, defaultY: 0, springsBack: true, gridDivisions: 2) { isEditing = $0 }
+                    .frame(width: 140 * scale, height: 140 * scale)
+                    .lumenStyle(.neon)
+                caption("Joystick", String(format: "%+.2f  ·  %+.2f", joyX, joyY))
+            }
+        }
+    }
+
+    // MARK: Wheels
+
+    private var wheelsTab: some View {
+        HStack(spacing: 40) {
+            VStack(spacing: 10) {
+                LumenWheel("Pitch", value: $pitchBend, mode: .pitchBend) { isEditing = $0 }
+                    .frame(height: 180 * scale)
+                    .lumenStyle(.ember)
+                caption("Pitch", String(format: "%+.2f", pitchBend))
+            }
+
+            VStack(spacing: 10) {
+                LumenWheel("Mod", value: $modulation, defaultValue: 0) { isEditing = $0 }
+                    .frame(height: 180 * scale)
+                    .lumenStyle(.neon)
+                caption("Mod", "\(Int(modulation * 127))")
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -279,7 +339,25 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps")
+                HStack(spacing: 12) {
+                    ForEach(gridPadX.indices, id: \.self) { index in
+                        LumenXYPad("Grid pad \(index + 1)",
+                                   x: animated($gridPadX[index], wave(t, index * 5, speed: 1.1)),
+                                   y: animated($gridPadY[index], wave(t, index * 5 + 7, speed: 1.6)),
+                                   gridDivisions: 3)
+                            .frame(width: 80, height: 80)
+                            .lumenStyle(gridStyles[(index + 1) % gridStyles.count])
+                    }
+                    ForEach(gridWheels.indices, id: \.self) { index in
+                        LumenWheel("Grid wheel \(index + 1)",
+                                   value: animated($gridWheels[index], wave(t, index * 4, speed: 1.9).map { $0 * 2 - 1 }),
+                                   mode: .pitchBend)
+                            .frame(height: 80)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

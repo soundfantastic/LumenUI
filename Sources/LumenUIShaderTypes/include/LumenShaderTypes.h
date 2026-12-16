@@ -29,4 +29,12 @@ typedef struct {
     int active;            // -1 = none
 } LULabelInfo;
 
+// XY pad state (buffer 1). Trail points (buffer 2) are
+// float4(x, y, life, 0) with x, y normalized 0...1 (y up), life 1 -> 0.
+typedef struct {
+    simd_float2 position;  // normalized 0...1, y up
+    int trailCount;
+    int gridDivisions;     // 0 = no grid
+} LUXYPadInfo;
+
 #endif

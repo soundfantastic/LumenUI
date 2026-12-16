@@ -11,6 +11,8 @@ public struct LumenStyle: Equatable, Sendable {
     public var verticalSliderFragment: String
     public var toggleFragment: String
     public var stompFragment: String
+    public var xyPadFragment: String
+    public var wheelFragment: String
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
@@ -19,7 +21,9 @@ public struct LumenStyle: Equatable, Sendable {
                 sliderFragment: String = "lumen_slider_fragment",
                 verticalSliderFragment: String = "lumen_slider_vertical_fragment",
                 toggleFragment: String = "lumen_toggle_fragment",
-                stompFragment: String = "lumen_stomp_fragment") {
+                stompFragment: String = "lumen_stomp_fragment",
+                xyPadFragment: String = "lumen_xypad_fragment",
+                wheelFragment: String = "lumen_wheel_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -28,6 +32,8 @@ public struct LumenStyle: Equatable, Sendable {
         self.verticalSliderFragment = verticalSliderFragment
         self.toggleFragment = toggleFragment
         self.stompFragment = stompFragment
+        self.xyPadFragment = xyPadFragment
+        self.wheelFragment = wheelFragment
     }
 
     public init(accent: Color,
@@ -37,7 +43,9 @@ public struct LumenStyle: Equatable, Sendable {
                 sliderFragment: String = "lumen_slider_fragment",
                 verticalSliderFragment: String = "lumen_slider_vertical_fragment",
                 toggleFragment: String = "lumen_toggle_fragment",
-                stompFragment: String = "lumen_stomp_fragment") {
+                stompFragment: String = "lumen_stomp_fragment",
+                xyPadFragment: String = "lumen_xypad_fragment",
+                wheelFragment: String = "lumen_wheel_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -45,7 +53,9 @@ public struct LumenStyle: Equatable, Sendable {
                   sliderFragment: sliderFragment,
                   verticalSliderFragment: verticalSliderFragment,
                   toggleFragment: toggleFragment,
-                  stompFragment: stompFragment)
+                  stompFragment: stompFragment,
+                  xyPadFragment: xyPadFragment,
+                  wheelFragment: wheelFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {

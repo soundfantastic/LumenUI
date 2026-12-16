@@ -51,6 +51,12 @@ static inline float lu_sdArc(float2 p, float r, float w, float a0, float a1) {
     return min(d0, d1) - w;
 }
 
+// Rounded box centered at the origin.
+static inline float lu_sdRoundBox(float2 p, float2 halfSize, float r) {
+    float2 q = abs(p) - halfSize + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
 // 0 at the view edge, 1 at `width` points inside. Used to fade soft
 // effects (glow, halo, shadow) before they are clipped by the bounds.
 static inline float lu_edgeFade(float2 p, float2 size, float width) {
