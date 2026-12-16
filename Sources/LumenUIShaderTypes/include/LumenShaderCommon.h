@@ -66,6 +66,12 @@ static inline float lu_sampleMask(texture2d<float> mask, float2 p, float4 rect) 
     return mask.sample(maskSampler, uv, level(0)).r;
 }
 
+// HSV (all 0...1) to RGB.
+static inline float3 lu_hsv(float h, float s, float v) {
+    float3 k = fmod(float3(5.0, 3.0, 1.0) + h * 6.0, 6.0);
+    return v - v * s * clamp(min(k, 4.0 - k), 0.0, 1.0);
+}
+
 // 0 at the view edge, 1 at `width` points inside. Used to fade soft
 // effects (glow, halo, shadow) before they are clipped by the bounds.
 static inline float lu_edgeFade(float2 p, float2 size, float width) {

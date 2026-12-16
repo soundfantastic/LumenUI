@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -69,6 +69,11 @@ struct ContentView: View {
     @State private var bandLow = 0.3
     @State private var bandHigh = 0.3
 
+    @State private var pickedColor = LumenHSB(hue: 0.08, saturation: 0.78, brightness: 1)
+    @State private var previewKnob = 0.6
+    @State private var previewSlider = 0.4
+    @State private var previewToggle = true
+
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
     @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
@@ -82,6 +87,7 @@ struct ContentView: View {
     @State private var gridSegments = [0, 2]
     @State private var gridRangeLow = [0.2, 0.4]
     @State private var gridRangeHigh = [0.6, 0.9]
+    @State private var gridColor = LumenHSB(hue: 0.5, saturation: 0.7, brightness: 1)
     @State private var gridEnvelopes = [LumenEnvelope(attack: 0.05, decay: 0.4, sustain: 0.6, release: 0.6),
                                         LumenEnvelope(attack: 0.6, decay: 0.8, sustain: 0.35, release: 1.2)]
 
@@ -144,6 +150,10 @@ struct ContentView: View {
                 page { rangeTab }
                     .tabItem { Label("Range", systemImage: "arrow.left.and.right") }
                     .tag(Tab.range)
+
+                page { colorTab }
+                    .tabItem { Label("Color", systemImage: "paintpalette") }
+                    .tag(Tab.color)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -655,6 +665,50 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Color
+
+    private var pickedStyle: LumenStyle {
+        let c = pickedColor.rgba
+        return LumenStyle(accent: c, track: SIMD4<Float>(c.x, c.y, c.z, 0.14), body: LumenStyle.default.body)
+    }
+
+    private var pickedHex: String {
+        let c = pickedColor.rgb
+        return String(format: "#%02X%02X%02X", Int((c.x * 255).rounded()), Int((c.y * 255).rounded()), Int((c.z * 255).rounded()))
+    }
+
+    private var colorTab: some View {
+        HStack(alignment: .center, spacing: 36) {
+            VStack(spacing: 10) {
+                LumenColorWheel("Accent", selection: $pickedColor,
+                                defaultSelection: LumenHSB(hue: 0.08, saturation: 0.78, brightness: 1)) { isEditing = $0 }
+                    .frame(width: 240 * scale)
+                caption("Accent", pickedHex + String(format: " · H %.0f° S %.0f%% B %.0f%%",
+                                                       pickedColor.hue * 360,
+                                                       pickedColor.saturation * 100,
+                                                       pickedColor.brightness * 100))
+            }
+
+            VStack(spacing: 18) {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(pickedColor.color)
+                    .frame(width: 120 * scale, height: 44 * scale)
+                LumenKnob("Preview knob", value: $previewKnob)
+                    .frame(width: 80 * scale, height: 80 * scale)
+                LumenSlider("Preview slider", value: $previewSlider, thickness: 28 * scale)
+                    .frame(width: 160 * scale)
+                HStack(spacing: 16) {
+                    LumenToggle("Preview toggle", isOn: $previewToggle)
+                        .frame(width: 56 * scale)
+                    LumenProgressRing("Preview ring", value: previewSlider, showsPercentage: false)
+                        .frame(width: 40 * scale)
+                }
+                caption("Live preview", "controls restyled with the picked accent")
+            }
+            .lumenStyle(pickedStyle)
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -811,7 +865,14 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges")
+                LumenColorWheel("Grid color",
+                                selection: t.map { time in
+                                    Binding.constant(LumenHSB(hue: wave(time, 0, speed: 0.2) ?? 0,
+                                                              saturation: 0.75, brightness: 1))
+                                } ?? $gridColor)
+                    .frame(width: 90)
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges · 1 color wheel")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

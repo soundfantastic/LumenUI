@@ -147,4 +147,21 @@ typedef struct {
     float padding[3];
 } LURangeSliderInfo;
 
+// Color wheel state (buffer 1). Hue 0...1 starts at the right and runs
+// counterclockwise; saturation is the distance from the center. Brightness
+// lives on an arc around the disc. Sizes in points.
+typedef struct {
+    simd_float4 selectedColor; // sRGB of the current color
+    float hue;
+    float saturation;
+    float brightness;
+    float discRadius;
+    float ringInner;
+    float ringOuter;
+    float discPressed;         // animated 0...1
+    float ringPressed;         // animated 0...1
+    float loupe;               // animated 0...1
+    float padding[3];
+} LUColorWheelInfo;
+
 #endif
