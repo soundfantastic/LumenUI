@@ -95,7 +95,7 @@ fragment float4 lumen_progress_fragment(LUVertexOut in [[stage_in]],
         int cell = ring.glyphs[index];
         float2 uv = float2((float(cell) + local) / ring.atlasCells, 1.0 - q.y / ring.cellHeight);
         float coverage = digits.sample(atlasSampler, uv, level(0)).r * inText * step(0.0, float(cell));
-        col = lu_over(col, float3(0.93), coverage * dim);
+        col = lu_over(col, u.labelColor.rgb, coverage * dim);
     }
 
     return col;

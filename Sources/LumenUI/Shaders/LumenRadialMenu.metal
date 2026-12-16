@@ -83,7 +83,7 @@ fragment float4 lumen_radial_menu_fragment(LUVertexOut in [[stage_in]],
             float iconMask = icons.sample(atlasSampler, uv, level(0)).r * inBox;
             float luminance = dot(u.accentColor.rgb, float3(0.2126, 0.7152, 0.0722));
             float3 ink = luminance > 0.55 ? float3(0.08, 0.07, 0.05) : float3(1.0);
-            float3 iconRGB = mix(float3(0.88, 0.89, 0.92), ink, highlight);
+            float3 iconRGB = mix(u.labelColor.rgb, ink, highlight);
             col = lu_over(col, iconRGB, iconMask * open * dim);
         }
     }

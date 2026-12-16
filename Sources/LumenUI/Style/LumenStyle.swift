@@ -22,6 +22,10 @@ public struct LumenStyle: Equatable, Sendable {
     public var colorWheelFragment: String
     public var gaugeFragment: String
     public var radialMenuFragment: String
+    public var tabBarFragment: String
+
+    /// Text and idle icons drawn on the control's own surfaces.
+    public var labelColor = SIMD4<Float>(0.86, 0.87, 0.90, 1)
 
     /// Level meter warning zone (sRGB, straight alpha).
     public var warningColor = SIMD4<Float>(1.00, 0.74, 0.22, 1)
@@ -50,7 +54,8 @@ public struct LumenStyle: Equatable, Sendable {
                 rangeSliderFragment: String = "lumen_range_slider_fragment",
                 colorWheelFragment: String = "lumen_color_wheel_fragment",
                 gaugeFragment: String = "lumen_gauge_fragment",
-                radialMenuFragment: String = "lumen_radial_menu_fragment") {
+                radialMenuFragment: String = "lumen_radial_menu_fragment",
+                tabBarFragment: String = "lumen_tab_bar_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -70,6 +75,7 @@ public struct LumenStyle: Equatable, Sendable {
         self.colorWheelFragment = colorWheelFragment
         self.gaugeFragment = gaugeFragment
         self.radialMenuFragment = radialMenuFragment
+        self.tabBarFragment = tabBarFragment
     }
 
     public init(accent: Color,
@@ -90,7 +96,8 @@ public struct LumenStyle: Equatable, Sendable {
                 rangeSliderFragment: String = "lumen_range_slider_fragment",
                 colorWheelFragment: String = "lumen_color_wheel_fragment",
                 gaugeFragment: String = "lumen_gauge_fragment",
-                radialMenuFragment: String = "lumen_radial_menu_fragment") {
+                radialMenuFragment: String = "lumen_radial_menu_fragment",
+                tabBarFragment: String = "lumen_tab_bar_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -109,12 +116,29 @@ public struct LumenStyle: Equatable, Sendable {
                   rangeSliderFragment: rangeSliderFragment,
                   colorWheelFragment: colorWheelFragment,
                   gaugeFragment: gaugeFragment,
-                  radialMenuFragment: radialMenuFragment)
+                  radialMenuFragment: radialMenuFragment,
+                  tabBarFragment: tabBarFragment)
     }
 
-    static func rgba(_ color: Color) -> SIMD4<Float> {
-        let resolved = color.resolve(in: EnvironmentValues())
+    static func rgba(_ color: Color, in environment: EnvironmentValues = EnvironmentValues()) -> SIMD4<Float> {
+        let resolved = color.resolve(in: environment)
         return SIMD4<Float>(resolved.red, resolved.green, resolved.blue, resolved.opacity)
+    }
+
+    /// The style used when none is set: `.default` in dark mode, `.light` in
+    /// light mode, with the app's accent color (the AccentColor asset, or
+    /// system blue) as the accent.
+    public static func automatic(for environment: EnvironmentValues) -> LumenStyle {
+        var style = environment.colorScheme == .light ? LumenStyle.light : LumenStyle.default
+        style.accent = rgba(Color.accentColor, in: environment)
+        return style
+    }
+
+    /// Returns a copy with a different accent, keeping everything else.
+    public func accent(_ color: Color) -> LumenStyle {
+        var style = self
+        style.accent = Self.rgba(color)
+        return style
     }
 }
 
@@ -136,17 +160,30 @@ public extension LumenStyle {
         track: SIMD4<Float>(1.00, 1.00, 1.00, 0.10),
         body: SIMD4<Float>(0.17, 0.13, 0.12, 1.0)
     )
+
+    /// For light backgrounds: light gray surfaces, dark text, darker tracks.
+    static let light: LumenStyle = {
+        var style = LumenStyle(
+            accent: SIMD4<Float>(0.10, 0.48, 1.00, 1.0),
+            track: SIMD4<Float>(0.00, 0.00, 0.00, 0.13),
+            body: SIMD4<Float>(0.80, 0.81, 0.84, 1.0)
+        )
+        style.labelColor = SIMD4<Float>(0.14, 0.15, 0.17, 1)
+        return style
+    }()
 }
 
 // MARK: - SwiftUI environment
 
 private struct LumenStyleKey: EnvironmentKey {
-    static let defaultValue = LumenStyle.default
+    static let defaultValue: LumenStyle? = nil
 }
 
 public extension EnvironmentValues {
+    /// The style set with `.lumenStyle(_:)`, or `LumenStyle.automatic(for:)`
+    /// (app accent color, light or dark variant) when none is set.
     var lumenStyle: LumenStyle {
-        get { self[LumenStyleKey.self] }
+        get { self[LumenStyleKey.self] ?? LumenStyle.automatic(for: self) }
         set { self[LumenStyleKey.self] = newValue }
     }
 }

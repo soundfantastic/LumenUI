@@ -378,7 +378,8 @@ public final class LumenButtonView: LumenControlView {
         var info = LUButtonInfo(
             textRect: textMask.centeredRect,
             fillColor: fill,
-            textColor: SIMD4<Float>(0.94, 0.95, 0.96, 1),
+            // The hold button's track is a dark tint of its fill, so its text stays light.
+            textColor: variant == .holdToConfirm ? SIMD4<Float>(0.96, 0.96, 0.97, 1) : style.labelColor,
             inkColor: Self.ink(on: fill),
             ripples: (slots[0], slots[1], slots[2], slots[3]),
             progress: Float(variant == .holdToConfirm ? holdProgress : pop),

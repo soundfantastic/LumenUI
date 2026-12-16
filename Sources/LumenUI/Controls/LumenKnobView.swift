@@ -363,7 +363,9 @@ public final class LumenKnobView: LumenControlView {
         super.encodeUniforms(encoder, time: time)
         updateLabelMaskIfNeeded()
 
-        var info = LULabelInfo(idleColor: SIMD4<Float>(1, 1, 1, 0.55),
+        var idle = style.labelColor
+        idle.w *= 0.6
+        var info = LULabelInfo(idleColor: idle,
                                activeColor: style.accent,
                                count: Int32(labelRects.count),
                                active: Int32(activeLabelIndex ?? -1))

@@ -3,13 +3,14 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, stress
     }
 
     @State private var tab: Tab = .knobs
 
     @State private var size: Double = 96
     @State private var enabled = true
+    @State private var lightMode = false
     @State private var isEditing = false
 
     @State private var gain = 0.5
@@ -80,6 +81,24 @@ struct ContentView: View {
 
     @State private var radialPick = "Press and hold a button, slide to a petal, release"
 
+    @State private var appTab = 0
+    @State private var modeTab = 1
+    @State private var gridTab = 0
+
+    private let appTabs: [LumenTabItem] = [
+        .init("Home", systemImage: "house.fill"),
+        .init("Music", systemImage: "music.note"),
+        .init("Search", systemImage: "magnifyingglass"),
+        .init("Library", systemImage: "books.vertical.fill"),
+        .init("Profile", systemImage: "person.fill")
+    ]
+
+    private let modeTabs: [LumenTabItem] = [
+        .init("Day", systemImage: "sun.max.fill"),
+        .init("Night", systemImage: "moon.fill"),
+        .init("Auto", systemImage: "circle.lefthalf.filled")
+    ]
+
     private let radialItems: [LumenRadialItem] = [
         .init("Edit", systemImage: "pencil"),
         .init("Copy", systemImage: "doc.on.doc"),
@@ -118,6 +137,22 @@ struct ContentView: View {
     private let gridStyles: [LumenStyle] = [.default, .ember, .neon]
 
     private var scale: CGFloat { size / 96 }
+
+    private var pageBackground: Color { Color(white: lightMode ? 0.94 : 0.08) }
+
+    /// Violet bubble on a plum bar.
+    private static let violetTabs = LumenStyle(
+        accent: SIMD4<Float>(0.72, 0.56, 1.00, 1),
+        track: SIMD4<Float>(1, 1, 1, 0.10),
+        body: SIMD4<Float>(0.22, 0.18, 0.32, 1)
+    )
+
+    /// Coral bubble on a warm brown bar.
+    private static let coralTabs = LumenStyle(
+        accent: SIMD4<Float>(1.00, 0.44, 0.38, 1),
+        track: SIMD4<Float>(1, 1, 1, 0.10),
+        body: SIMD4<Float>(0.30, 0.20, 0.17, 1)
+    )
 
     var body: some View {
         VStack(spacing: 0) {
@@ -184,13 +219,17 @@ struct ContentView: View {
                     .tabItem { Label("Radial", systemImage: "circle.hexagongrid") }
                     .tag(Tab.radial)
 
+                page { tabBarTab }
+                    .tabItem { Label("Tab bar", systemImage: "dock.rectangle") }
+                    .tag(Tab.tabBar)
+
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
                     .tag(Tab.stress)
             }
         }
-        .background(Color(white: 0.08))
-        .preferredColorScheme(.dark)
+        .background(pageBackground)
+        .preferredColorScheme(lightMode ? .light : .dark)
     }
 
     // MARK: Shared settings
@@ -198,6 +237,8 @@ struct ContentView: View {
     private var settings: some View {
         HStack(spacing: 16) {
             Toggle("Enabled", isOn: $enabled)
+                .fixedSize()
+            Toggle("Light", isOn: $lightMode)
                 .fixedSize()
 
             Text("Size")
@@ -224,7 +265,7 @@ struct ContentView: View {
         .disabled(!enabled)
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(white: 0.08))
+        .background(pageBackground)
     }
 
     // MARK: Knobs
@@ -810,6 +851,41 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Tab bar
+
+    private var tabBarTab: some View {
+        HStack(alignment: .center, spacing: 32) {
+            VStack(spacing: 0) {
+                Spacer()
+                Image(systemName: appTabs[appTab].systemImage)
+                    .font(.system(size: 44 * scale))
+                    .foregroundStyle(.secondary)
+                Text(appTabs[appTab].title)
+                    .font(.title3.weight(.semibold))
+                    .padding(.top, 8)
+                Spacer()
+                LumenTabBar(selection: $appTab, items: appTabs)
+                    .frame(height: 96 * scale)
+                    .lumenStyle(Self.violetTabs)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+            }
+            .frame(width: 320 * scale, height: 420 * scale)
+            .background(RoundedRectangle(cornerRadius: 28).fill(Color(white: lightMode ? 0.99 : 0.11)))
+
+            VStack(spacing: 12) {
+                LumenTabBar("Mode", selection: $modeTab, items: modeTabs, showsTitles: false)
+                    .frame(width: 200 * scale, height: 72 * scale)
+                    .lumenStyle(Self.coralTabs)
+                caption("Icons only", modeTabs[modeTab].title)
+                HStack(spacing: 10) {
+                    Button("Previous") { modeTab = (modeTab + modeTabs.count - 1) % modeTabs.count }
+                    Button("Next") { modeTab = (modeTab + 1) % modeTabs.count }
+                }
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -984,7 +1060,13 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges · 1 color wheel · 2 gauges")
+                LumenTabBar("Grid tabs",
+                            selection: animatedIndex($gridTab, wave(t, 3, speed: 0.4), count: 4),
+                            items: Array(appTabs.prefix(4)), showsTitles: false)
+                    .frame(width: 220, height: 64)
+                    .lumenStyle(.ember)
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges · 1 color wheel · 2 gauges · 1 tab bar")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

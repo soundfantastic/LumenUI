@@ -94,7 +94,7 @@ fragment float4 lumen_range_slider_fragment(LUVertexOut in [[stage_in]],
     float isLower = step(p.x, r.labelSplitX);
     float active = max(isLower * r.lowerPressed, (1.0 - isLower) * r.upperPressed);
     active = max(active, r.rangePressed);
-    float3 textRGB = mix(float3(0.78, 0.8, 0.84), mix(u.accentColor.rgb, float3(1.0), 0.25), active);
+    float3 textRGB = mix(u.labelColor.rgb, u.accentColor.rgb, active);
     col = lu_over(col, textRGB, text * dim);
 
     return col;

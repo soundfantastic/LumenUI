@@ -177,7 +177,7 @@ public final class LumenSegmentedView: LumenControlView {
             textRect: textMask.centeredRect,
             pill: SIMD4<Float>(Float(x0), Float(x1), Float(pillHalfHeight), 0),
             inkColor: ink,
-            textColor: SIMD4<Float>(0.86, 0.87, 0.9, 1),
+            textColor: style.labelColor,
             segmentCount: Int32(count),
             hoverIndex: Int32(isTracking ? -1 : (hoverIndex ?? -1)),
             segmentWidth: Float(segment),

@@ -9,6 +9,7 @@ typedef struct {
     simd_float4 accentColor;
     simd_float4 trackColor;
     simd_float4 bodyColor;
+    simd_float4 labelColor;  // text and idle icons
     simd_float2 size;      // view size in points
     float scale;           // pixels per point
     float time;            // seconds
@@ -192,5 +193,26 @@ typedef struct {
     float flash;               // selection flash 0...1
     float hasIcons;
 } LURadialMenuInfo;
+
+// Gooey tab bar state (buffer 1). Icons: atlas (texture 0). Titles: mask
+// (texture 1) covering `textRect`. Positions in points, centered, y up.
+typedef struct {
+    simd_float4 bar;           // center x, center y, half width, half height
+    simd_float4 head;          // x, y, radius, 0: leading blob
+    simd_float4 tail;          // x, y, radius, 0: trailing blob
+    simd_float4 textRect;      // title mask rect
+    int count;
+    int selected;
+    float tabWidth;
+    float goo;                 // smooth-union radius
+    float atlasCells;
+    float hasIcons;
+    float hasText;
+    float iconSize;            // points
+    float iconY;               // icon center y in the bar
+    float headIcon;            // 0...1: the selected icon riding in the bubble
+    float hoverIndex;          // -1 = none
+    float padding;
+} LUTabBarInfo;
 
 #endif

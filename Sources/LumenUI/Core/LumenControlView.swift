@@ -68,6 +68,7 @@ open class LumenControlView: LumenMetalView {
             accentColor: style.accent,
             trackColor: style.track,
             bodyColor: style.body,
+            labelColor: style.labelColor,
             size: SIMD2<Float>(Float(bounds.width), Float(bounds.height)),
             scale: Float(scale),
             time: Float(time.truncatingRemainder(dividingBy: 3600)),
