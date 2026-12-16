@@ -51,7 +51,7 @@ enum DemoGroup: String, CaseIterable, Identifiable {
 /// One page of the demo.
 enum DemoPage: String, CaseIterable, Identifiable, Hashable {
     case welcome
-    case knobs, sliders, switches, xyPad, wheels, envelope
+    case knobs, sliders, sliderShapes, switches, xyPad, wheels, envelope
     case scope, meters
     case instruments, analysis
     case buttons, moreButtons, segmented, range, stepper, textField, color
@@ -64,7 +64,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
     var group: DemoGroup {
         switch self {
         case .welcome: .start
-        case .knobs, .sliders, .switches, .xyPad, .wheels, .envelope: .audio
+        case .knobs, .sliders, .sliderShapes, .switches, .xyPad, .wheels, .envelope: .audio
         case .scope, .meters: .displays
         case .instruments, .analysis: .instruments
         case .buttons, .moreButtons, .segmented, .range, .stepper, .textField, .color: .input
@@ -79,6 +79,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .welcome: "Welcome"
         case .knobs: "Knobs"
         case .sliders: "Sliders"
+        case .sliderShapes: "Slider shapes"
         case .switches: "Switches"
         case .xyPad: "XY pad"
         case .wheels: "Wheels"
@@ -110,6 +111,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .welcome: "Metal-rendered controls for SwiftUI, UIKit and AppKit."
         case .knobs: "Drag up and down to turn, double-click to reset. Stepped knobs snap and show their labels around the dial."
         case .sliders: "Horizontal and vertical faders with a glowing fill. Double-click resets to the default."
+        case .sliderShapes: "Liquid, string, ruler, stepped, waveform scrubber, gradient, arc, bipolar and bars. Double-click resets."
         case .switches: "A pill toggle and a stomp switch with an LED, latching or momentary."
         case .xyPad: "Two values at once. The joystick springs back to the centre when you let go."
         case .wheels: "Pitch-bend wheel that springs to zero, and a modulation wheel that stays where you leave it."
@@ -141,6 +143,7 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
         case .welcome: "sparkles"
         case .knobs: "dial.medium"
         case .sliders: "slider.horizontal.3"
+        case .sliderShapes: "ruler"
         case .switches: "switch.2"
         case .xyPad: "arrow.up.and.down.and.arrow.left.and.right"
         case .wheels: "slider.vertical.3"
@@ -205,6 +208,18 @@ enum DemoPage: String, CaseIterable, Identifiable, Hashable {
 
             LumenSlider("Fader", value: $fader, axis: .vertical)
                 .frame(height: 200)
+            """#
+        case .sliderShapes:
+            return #"""
+            LumenLiquidSlider("Level", value: $level)
+            LumenStringSlider("Tension", value: $tension)
+            LumenRulerSlider("Rotation", value: $angle, in: -45...45, step: 0.5)
+            LumenSteppedSlider("Quality", selection: $quality, stops: ["Off", "Low", "Mid", "High", "Max"])
+            LumenScrubber("Position", value: $position, in: 0...214, waveform: levels)
+            LumenGradientSlider("Hue", value: $hue)
+            LumenArcSlider("Speed", value: $speed, in: 0...200, unit: "km/h")
+            LumenBipolarSlider("Pan", value: $pan)
+            LumenBarsSlider("Volume", value: $volume, bars: 14)
             """#
         case .switches:
             return #"""

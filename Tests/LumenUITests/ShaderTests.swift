@@ -20,6 +20,7 @@ final class ShaderTests: XCTestCase {
                 s.waveformFragment, s.vectorscopeFragment, s.slideButtonFragment,
                 s.actionButtonFragment, s.transportFragment]
             + LumenMenuStyle.allCases.map { "\(s.menuFragmentPrefix)_\($0.rawValue)_fragment" }
+            + LumenVariantSliderView.Variant.allCases.map { "\(s.variantSliderFragmentPrefix)_\($0.rawValue)_fragment" }
     }
 
     private var buttonFragments: [String] {
@@ -76,6 +77,15 @@ final class ShaderTests: XCTestCase {
         "lumen_slide_button_fragment": MemoryLayout<LUSlideInfo>.stride,
         "lumen_action_button_fragment": MemoryLayout<LUActionButtonInfo>.stride,
         "lumen_transport_fragment": MemoryLayout<LUTransportInfo>.stride,
+        "lumen_vslider_liquid_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_string_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_ruler_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_stepped_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_scrubber_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_gradient_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_arc_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_bipolar_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
+        "lumen_vslider_bars_fragment": MemoryLayout<LUVariantSliderInfo>.stride,
     ]
 
     func testEveryStyleFragmentExists() throws {

@@ -567,4 +567,33 @@ typedef struct {
     float padding[2];
 } LUTransportInfo;
 
+// Slider variants (liquid, string, ruler, stepped, scrubber, gradient, arc,
+// bipolar, bars). Positions in points, centered, y up. Arc: track = centre x,
+// centre y, radius, stroke width.
+#define LU_VSLIDER_SAMPLES 128
+#define LU_VSLIDER_COLORS 8
+
+typedef struct {
+    simd_float4 track;                          // x, y (bottom-left), width, height
+    simd_float4 labelRect;                      // small labels, a canvas mask (texture 0)
+    simd_float4 valueRect;                      // large value text, a canvas mask (texture 1)
+    simd_float4 colors[LU_VSLIDER_COLORS];      // gradient: rgb + position 0...1
+    float samples[LU_VSLIDER_SAMPLES];          // scrubber: waveform levels; bars: pop per bar
+    float value;                                // normalized 0...1
+    float thumb;                                // normalized thumb position (springs for stepped)
+    float pull;                                 // string: sideways pull in points
+    float wobble;                               // liquid: slosh amplitude
+    float drag;                                 // 0...1 while dragging (lens, loupe)
+    float bump;                                 // detent / centre flash 0...1
+    float offset;                               // ruler: position in ticks
+    float tickSpacing;                          // ruler: points between ticks
+    float majorEvery;                           // ruler: ticks per long tick
+    float time;
+    int count;                                  // stops, samples, colors or bars
+    int selected;                               // stepped: chosen stop
+    float hasLabels;
+    float hasValue;
+    float padding[2];
+} LUVariantSliderInfo;
+
 #endif

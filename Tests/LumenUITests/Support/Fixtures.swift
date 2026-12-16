@@ -167,6 +167,15 @@ enum Fixtures {
             v.open()
             return v
         },
+        variantSlider(.liquid, value: 0.6),
+        variantSlider(.string, value: 0.4),
+        variantSlider(.ruler, value: 12.5, configure: { $0.range = 0...45; $0.step = 0.5; $0.format = { String(format: "%.1f°", $0) } }),
+        variantSlider(.stepped, value: 2, configure: { $0.stops = ["Off", "Low", "Mid", "High", "Max"] }),
+        variantSlider(.scrubber, value: 0.35, configure: { $0.waveform = waveformSamples; $0.format = { _ in "0:42" } }),
+        variantSlider(.gradient, value: 0.55),
+        variantSlider(.arc, value: 120, height: 170, configure: { $0.range = 0...200; $0.unit = "km/h" }),
+        variantSlider(.bipolar, value: -0.4, configure: { $0.range = -1...1; $0.format = { String(format: "L %.0f", abs($0) * 100) } }),
+        variantSlider(.bars, value: 0.7),
         ControlFixture(name: "transport", size: CGSize(width: 220, height: 64)) {
             let v = prepare(LumenTransportView(frame: .zero))
             v.buttons = [.rewind, .play, .stop, .record, .forward]
@@ -412,6 +421,17 @@ enum Fixtures {
             v.toast = toast
             v.pill = placement.pill
             v.snapShown()
+            return v
+        }
+    }
+
+    private static func variantSlider(_ variant: LumenVariantSliderView.Variant, value: Double, height: CGFloat = 64,
+                                      configure: @escaping (LumenVariantSliderView) -> Void = { _ in }) -> ControlFixture {
+        ControlFixture(name: "slider-\(variant.rawValue)", size: CGSize(width: 260, height: height)) {
+            let v = prepare(LumenVariantSliderView(frame: .zero))
+            v.variant = variant
+            configure(v)
+            v.setValue(value, notify: false)
             return v
         }
     }

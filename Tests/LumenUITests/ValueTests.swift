@@ -550,6 +550,35 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(transport.button(at: transport.buttonCenter(2)), 2)
     }
 
+    func testVariantSliderClampsSnapsAndSteps() throws {
+        try requireMetal()
+        let slider = LumenVariantSliderView(frame: CGRect(x: 0, y: 0, width: 260, height: 64))
+        slider.variant = .stepped
+        slider.stops = ["Off", "Low", "Mid", "High"]
+        XCTAssertEqual(slider.range, 0...3)
+        slider.setValue(1.7)
+        XCTAssertEqual(slider.value, 2, "Stepped snaps to a stop")
+        slider.setValue(9)
+        XCTAssertEqual(slider.value, 3, "Clamped to the last stop")
+
+        slider.variant = .bipolar
+        slider.stops = []
+        slider.range = -1...1
+        slider.step = 0.25
+        slider.setValue(0.3)
+        XCTAssertEqual(slider.value, 0.25, accuracy: 1e-9, "Snaps to the step")
+        XCTAssertEqual(slider.normalized, 0.625, accuracy: 1e-9)
+        XCTAssertEqual(slider.valueAt(normalized: 0.5), 0, accuracy: 1e-9)
+    }
+
+    func testArcSliderGeometry() throws {
+        try requireMetal()
+        let slider = LumenVariantSliderView(frame: CGRect(x: 0, y: 0, width: 220, height: 170))
+        slider.variant = .arc
+        XCTAssertGreaterThan(slider.arcRadius, 40)
+        XCTAssertLessThan(slider.arcCenter.y, 170)
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

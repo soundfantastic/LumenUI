@@ -92,6 +92,15 @@ struct ContentView: View {
 
     @State private var uploadPhase: LumenButton.Phase = .idle
     @State private var moreAction = "Try the buttons"
+    @State private var shapeLevel = 0.6
+    @State private var shapeTension = 0.4
+    @State private var shapeAngle = 12.5
+    @State private var shapeQuality = 2
+    @State private var shapePosition = 75.0
+    @State private var shapeHue = 0.58
+    @State private var shapeSpeed = 120.0
+    @State private var shapePan = 0.0
+    @State private var shapeVolume = 0.7
     @State private var transportPlaying = false
     @State private var transportRecording = false
     @State private var lastAction = "Tap a button"
@@ -278,6 +287,7 @@ struct ContentView: View {
         case .welcome: welcomePage
         case .knobs: self.page { knobsTab }
         case .sliders: self.page { slidersTab }
+        case .sliderShapes: self.page { sliderShapesTab }
         case .switches: self.page { switchesTab }
         case .xyPad: self.page { xyPadTab }
         case .wheels: self.page { wheelsTab }
@@ -805,6 +815,82 @@ struct ContentView: View {
 
             caption("Toggles", "like \(liked ? "on" : "off") · star \(starred ? "on" : "off") · "
                     + "rec \(recording ? "on" : "off") · mute \(muted ? "on" : "off") · solo \(soloed ? "on" : "off")")
+        }
+    }
+
+    // MARK: Slider shapes
+
+    private static let scrubLevels: [Float] = (0..<400).map { i in
+        let t = Double(i) / 400
+        return Float(abs(sin(Double(i) * 0.37) * sin(Double(i) * 0.11 + 1)) * (0.55 + 0.45 * sin(t * 9)) * 0.9 + 0.08)
+    }
+
+    private static func clock(_ seconds: Double) -> String {
+        String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+    }
+
+    private var sliderShapesTab: some View {
+        let w = 260 * scale
+        return VStack(spacing: 20) {
+            HStack(spacing: 24) {
+                VStack(spacing: 6) {
+                    LumenLiquidSlider("Level", value: $shapeLevel)
+                        .frame(width: w, height: 48 * scale)
+                    caption("Liquid", "\(Int(shapeLevel * 100)) %")
+                }
+                VStack(spacing: 6) {
+                    LumenStringSlider("Tension", value: $shapeTension)
+                        .frame(width: w, height: 64 * scale)
+                    caption("String", "\(Int(shapeTension * 100)) %")
+                }
+            }
+            HStack(spacing: 24) {
+                VStack(spacing: 6) {
+                    LumenRulerSlider("Rotation", value: $shapeAngle, in: -45...45, step: 0.5, defaultValue: 0,
+                                     format: { String(format: "%+.1f°", $0) })
+                        .frame(width: w, height: 64 * scale)
+                    caption("Ruler", "Drag or flick")
+                }
+                VStack(spacing: 6) {
+                    LumenSteppedSlider("Quality", selection: $shapeQuality, stops: ["Off", "Low", "Mid", "High", "Max"])
+                        .frame(width: w, height: 64 * scale)
+                    caption("Stepped", "Stop \(shapeQuality)")
+                }
+            }
+            HStack(spacing: 24) {
+                VStack(spacing: 6) {
+                    LumenScrubber("Position", value: $shapePosition, in: 0...214, waveform: Self.scrubLevels,
+                                  format: { Self.clock($0) })
+                        .frame(width: w, height: 56 * scale)
+                    caption("Scrubber", Self.clock(shapePosition))
+                }
+                VStack(spacing: 6) {
+                    LumenGradientSlider("Hue", value: $shapeHue)
+                        .frame(width: w, height: 64 * scale)
+                    caption("Gradient", "Hue \(Int(shapeHue * 360))°")
+                }
+            }
+            HStack(alignment: .bottom, spacing: 24) {
+                VStack(spacing: 6) {
+                    LumenArcSlider("Speed", value: $shapeSpeed, in: 0...200, unit: "km/h")
+                        .frame(width: 220 * scale, height: 170 * scale)
+                    caption("Arc", "\(Int(shapeSpeed)) km/h")
+                }
+                VStack(spacing: 20) {
+                    VStack(spacing: 6) {
+                        LumenBipolarSlider("Pan", value: $shapePan, format: { value in
+                            value == 0 ? "C" : String(format: value < 0 ? "L %.0f" : "R %.0f", abs(value) * 100)
+                        })
+                        .frame(width: w, height: 64 * scale)
+                        caption("Bipolar", "Catches at the centre")
+                    }
+                    VStack(spacing: 6) {
+                        LumenBarsSlider("Volume", value: $shapeVolume)
+                            .frame(width: w, height: 64 * scale)
+                        caption("Bars", "\(Int(shapeVolume * 100)) %")
+                    }
+                }
+            }
         }
     }
 

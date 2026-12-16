@@ -14,6 +14,10 @@ Every control is drawn entirely by a fragment shader using signed distance field
 |---|---|---|
 | **Audio** | `LumenKnob` | Rotary knob with optional steps and value labels around it |
 | | `LumenSlider` | Horizontal or vertical, resizable, optional steps |
+| | `LumenLiquidSlider`, `LumenStringSlider` | A bubble through a tube of liquid that sloshes; a string that bends and vibrates |
+| | `LumenRulerSlider`, `LumenSteppedSlider` | Ticks under a centre line with fling and snap; labelled stops with detents |
+| | `LumenScrubber`, `LumenGradientSlider` | Waveform seek bar with a lens; gradient track with a color loupe |
+| | `LumenArcSlider`, `LumenBipolarSlider`, `LumenBarsSlider` | Glowing arc with the value inside; centre-out pan/trim that catches at zero; rising bars |
 | | `LumenXYPad` | Two-axis pad with trail, grid, optional spring-back |
 | | `LumenWheel` | Pitch-bend (springs to centre) or modulation wheel |
 | | `LumenEnvelopeEditor` | Draggable ADSR curve with optional playhead |
