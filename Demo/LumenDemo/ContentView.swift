@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -73,6 +73,10 @@ struct ContentView: View {
     @State private var previewKnob = 0.6
     @State private var previewSlider = 0.4
     @State private var previewToggle = true
+
+    @State private var tankLevel = 0.62
+    @State private var orbLevel = 0.35
+    @State private var tiltOn = false
 
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
@@ -154,6 +158,10 @@ struct ContentView: View {
                 page { colorTab }
                     .tabItem { Label("Color", systemImage: "paintpalette") }
                     .tag(Tab.color)
+
+                page { liquidTab }
+                    .tabItem { Label("Liquid", systemImage: "drop") }
+                    .tag(Tab.liquid)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -709,6 +717,49 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Liquid
+
+    private var liquidTab: some View {
+        let cells = [0.2, 0.55, 0.9]
+
+        return VStack(spacing: 24) {
+            HStack(alignment: .bottom, spacing: 36) {
+                VStack(spacing: 8) {
+                    LumenLiquidGauge("Tank", value: tankLevel, respondsToTilt: tiltOn)
+                        .frame(width: 90 * scale, height: 190 * scale)
+                    caption("Tank", "capsule · slider below")
+                }
+                VStack(spacing: 8) {
+                    LumenLiquidGauge("Orb", value: orbLevel, shape: .circle, respondsToTilt: tiltOn)
+                        .frame(width: 170 * scale, height: 170 * scale)
+                        .lumenStyle(.neon)
+                    caption("Orb", "circle · buttons below")
+                }
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        ForEach(cells.indices, id: \.self) { index in
+                            LumenLiquidGauge("Cell \(index + 1)", value: cells[index], showsPercentage: false)
+                                .frame(width: 30 * scale, height: 80 * scale)
+                                .lumenStyle(gridStyles[index])
+                        }
+                    }
+                    caption("Cells", "no text")
+                }
+            }
+
+            LumenSlider("Tank level", value: $tankLevel, thickness: 26 * scale) { isEditing = $0 }
+                .frame(width: 260 * scale)
+
+            HStack(spacing: 12) {
+                Button("10%") { orbLevel = 0.1 }
+                Button("50%") { orbLevel = 0.5 }
+                Button("90%") { orbLevel = 0.9 }
+                Toggle("Tilt with device", isOn: $tiltOn)
+                    .fixedSize()
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -872,7 +923,18 @@ struct ContentView: View {
                                 } ?? $gridColor)
                     .frame(width: 90)
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges · 1 color wheel")
+                HStack(spacing: 12) {
+                    ForEach(0..<2, id: \.self) { index in
+                        LumenLiquidGauge("Grid gauge \(index + 1)",
+                                         value: wave(t, index * 8, speed: 0.6) ?? 0.5,
+                                         shape: index == 0 ? .capsule : .circle,
+                                         showsPercentage: false)
+                            .frame(width: index == 0 ? 34 : 64, height: 64)
+                            .lumenStyle(gridStyles[(index + 1) % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters · 4 rings · 5 buttons · 2 pickers · 2 ranges · 1 color wheel · 2 gauges")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

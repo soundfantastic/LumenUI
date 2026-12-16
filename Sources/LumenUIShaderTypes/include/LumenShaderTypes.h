@@ -164,4 +164,19 @@ typedef struct {
     float padding[3];
 } LUColorWheelInfo;
 
+// Liquid gauge state (buffer 1). The percentage is a mask (texture 0)
+// covering `textRect`. Sizes in points.
+typedef struct {
+    simd_float4 textRect;      // x, y (bottom-left, centered, y up), width, height
+    simd_float4 inkColor;      // text over the liquid
+    float level;               // displayed level 0...1
+    float amplitude;           // wave height in points
+    float phase;               // wave phase, advances over time
+    float tilt;                // surface slope (dy / dx)
+    float shape;               // 0 capsule, 1 circle
+    float hasText;
+    float cornerRadius;
+    float padding;
+} LUGaugeInfo;
+
 #endif
