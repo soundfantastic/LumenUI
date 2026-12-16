@@ -345,7 +345,13 @@ public final class LumenButtonView: LumenControlView {
         case .holdToConfirm: displayTitle = confirmedTime != nil ? confirmedTitle : title
         default: displayTitle = title
         }
-        let fontSize = variant == .keycap ? min(max(height * 0.2, 9), 15) : min(max(height * 0.34, 10), 18)
+        var fontSize = variant == .keycap ? min(max(height * 0.2, 9), 15) : min(max(height * 0.34, 10), 18)
+        if variant == .keycap, !displayTitle.isEmpty {
+            // Shrink the legend to fit the key face (its width minus the walls and a margin).
+            let available = max(bounds.width - 20, 1)
+            let width = LumenTextAtlas.measure([displayTitle], fontSize: fontSize, weight: textMask.weight).first ?? 0
+            if width > available { fontSize = max(fontSize * available / width, 7) }
+        }
         textMask.update(text: displayTitle, fontSize: fontSize, scale: scale)
 
         let corner: CGFloat

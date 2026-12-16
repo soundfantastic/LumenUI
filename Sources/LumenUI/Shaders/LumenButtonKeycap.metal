@@ -57,7 +57,8 @@ fragment float4 lumen_button_keycap_fragment(LUVertexOut in [[stage_in]],
 
     // Legend
     float2 textP = fp - float2(0.0, hf.y * 0.15);
-    float text = lu_sampleMask(title, textP, b.textRect) * b.hasText;
+    // Clipped to the face, for titles too long even at the smallest size.
+    float text = lu_sampleMask(title, textP, b.textRect) * b.hasText * lu_coverage(dFace + 3.0);
     col = lu_over(col, b.textColor.rgb, text * 0.92 * dim);
 
     return col;
