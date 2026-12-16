@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -42,6 +42,9 @@ struct ContentView: View {
     @State private var ampEnvelope = LumenEnvelope()
     @State private var filterEnvelope = LumenEnvelope(attack: 0.4, decay: 1.0, sustain: 0.3, release: 1.5)
     @State private var playNote = true
+
+    @State private var signal = DemoSignal()
+    @State private var scopeRunning = true
 
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
@@ -89,6 +92,10 @@ struct ContentView: View {
                 page { envelopeTab }
                     .tabItem { Label("Envelope", systemImage: "chart.xyaxis.line") }
                     .tag(Tab.envelope)
+
+                page { scopeTab }
+                    .tabItem { Label("Scope", systemImage: "waveform") }
+                    .tag(Tab.scope)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -335,12 +342,47 @@ struct ContentView: View {
         return "A \(ms(e.attack)) · D \(ms(e.decay)) · S \(Int((e.sustain * 100).rounded()))% · R \(ms(e.release))"
     }
 
+    // MARK: Scope
+
+    private var scopeTab: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !scopeRunning)) { context in
+            let _ = scopeRunning ? signal.update(time: context.date.timeIntervalSinceReferenceDate) : ()
+
+            VStack(spacing: 18) {
+                Toggle("Running", isOn: $scopeRunning)
+                    .fixedSize()
+
+                VStack(spacing: 8) {
+                    LumenScope("Spectrum bars", source: signal.spectrum, isLive: scopeRunning)
+                        .frame(width: 360 * scale, height: 130 * scale)
+                    caption("Bars", "48 log bands · peak hold")
+                }
+
+                VStack(spacing: 8) {
+                    LumenScope("Spectrum line", source: signal.spectrum, mode: .line,
+                               bandCount: 96, isLive: scopeRunning)
+                        .frame(width: 360 * scale, height: 110 * scale)
+                        .lumenStyle(.neon)
+                    caption("Line", "96 bands, smoothed")
+                }
+
+                VStack(spacing: 8) {
+                    LumenScope("Oscilloscope", source: signal.waveform, mode: .waveform, isLive: scopeRunning)
+                        .frame(width: 360 * scale, height: 90 * scale)
+                        .lumenStyle(.ember)
+                    caption("Waveform", "triggered on rising zero crossing")
+                }
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
         TimelineView(.animation(minimumInterval: nil, paused: !animateStress)) { context in
             let t: Double? = animateStress ? context.date.timeIntervalSinceReferenceDate : nil
             let rate = animateStress ? frameMeter.tick(context.date) : 0
+            let _ = t.map { signal.update(time: $0) }
 
             VStack(spacing: 14) {
                 HStack(spacing: 16) {
@@ -428,7 +470,16 @@ struct ContentView: View {
                     }
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes")
+                HStack(spacing: 14) {
+                    LumenScope("Grid spectrum", source: signal.spectrum, bandCount: 32, isLive: animateStress)
+                        .frame(width: 150, height: 60)
+                        .lumenStyle(.neon)
+                    LumenScope("Grid scope", source: signal.waveform, mode: .waveform, isLive: animateStress)
+                        .frame(width: 150, height: 60)
+                        .lumenStyle(.ember)
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

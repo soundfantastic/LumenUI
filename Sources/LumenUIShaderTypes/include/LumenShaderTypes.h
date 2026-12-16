@@ -49,4 +49,18 @@ typedef struct {
     float padding;
 } LUEnvelopeInfo;
 
+// Spectrum scope state (buffer 1). Values (buffer 2) and peaks (buffer 3)
+// are float arrays of `count` entries: 0...1 levels, or -1...1 samples in
+// waveform mode. Positions in points, centered, y up.
+typedef struct {
+    simd_float4 area;          // left, bottom, right, top of the plot
+    float gridX[8];            // normalized x of vertical grid lines
+    int count;
+    int mode;                  // 0 bars, 1 line, 2 waveform
+    int gridXCount;
+    float barGap;              // fraction of a band left empty between bars
+    float showPeaks;           // 0 or 1
+    float padding[3];
+} LUScopeInfo;
+
 #endif
