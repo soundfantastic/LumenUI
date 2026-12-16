@@ -179,4 +179,18 @@ typedef struct {
     float padding;
 } LUGaugeInfo;
 
+// Radial menu state (buffer 1). Icons are cells of an atlas (texture 0).
+// Positions in points, centered, y up.
+typedef struct {
+    simd_float4 petals[8];     // x, y, radius, highlight 0...1
+    int count;
+    float open;                // 0...1
+    float centerRadius;
+    float centerPressed;       // animated 0...1
+    float goo;                 // smooth-union radius for the liquid joins
+    float atlasCells;          // icon cells in the atlas
+    float flash;               // selection flash 0...1
+    float hasIcons;
+} LURadialMenuInfo;
+
 #endif

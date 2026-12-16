@@ -72,6 +72,12 @@ static inline float3 lu_hsv(float h, float s, float v) {
     return v - v * s * clamp(min(k, 4.0 - k), 0.0, 1.0);
 }
 
+// Smooth union of two distances: shapes melt together within `k` points.
+static inline float lu_smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0) / max(k, 1e-4);
+    return min(a, b) - h * h * k * 0.25;
+}
+
 // Fades a soft effect (glow, halo, shadow) to zero within `room` points
 // outside the shape that casts it. The effect keeps the shape's outline and
 // ends before the view edge, instead of being cut into a box.

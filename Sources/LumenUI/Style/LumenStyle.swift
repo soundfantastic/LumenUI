@@ -21,6 +21,7 @@ public struct LumenStyle: Equatable, Sendable {
     public var rangeSliderFragment: String
     public var colorWheelFragment: String
     public var gaugeFragment: String
+    public var radialMenuFragment: String
 
     /// Level meter warning zone (sRGB, straight alpha).
     public var warningColor = SIMD4<Float>(1.00, 0.74, 0.22, 1)
@@ -48,7 +49,8 @@ public struct LumenStyle: Equatable, Sendable {
                 segmentedFragment: String = "lumen_segmented_fragment",
                 rangeSliderFragment: String = "lumen_range_slider_fragment",
                 colorWheelFragment: String = "lumen_color_wheel_fragment",
-                gaugeFragment: String = "lumen_gauge_fragment") {
+                gaugeFragment: String = "lumen_gauge_fragment",
+                radialMenuFragment: String = "lumen_radial_menu_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -67,6 +69,7 @@ public struct LumenStyle: Equatable, Sendable {
         self.rangeSliderFragment = rangeSliderFragment
         self.colorWheelFragment = colorWheelFragment
         self.gaugeFragment = gaugeFragment
+        self.radialMenuFragment = radialMenuFragment
     }
 
     public init(accent: Color,
@@ -86,7 +89,8 @@ public struct LumenStyle: Equatable, Sendable {
                 segmentedFragment: String = "lumen_segmented_fragment",
                 rangeSliderFragment: String = "lumen_range_slider_fragment",
                 colorWheelFragment: String = "lumen_color_wheel_fragment",
-                gaugeFragment: String = "lumen_gauge_fragment") {
+                gaugeFragment: String = "lumen_gauge_fragment",
+                radialMenuFragment: String = "lumen_radial_menu_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -104,7 +108,8 @@ public struct LumenStyle: Equatable, Sendable {
                   segmentedFragment: segmentedFragment,
                   rangeSliderFragment: rangeSliderFragment,
                   colorWheelFragment: colorWheelFragment,
-                  gaugeFragment: gaugeFragment)
+                  gaugeFragment: gaugeFragment,
+                  radialMenuFragment: radialMenuFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {

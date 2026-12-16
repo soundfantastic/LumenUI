@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -77,6 +77,23 @@ struct ContentView: View {
     @State private var tankLevel = 0.62
     @State private var orbLevel = 0.35
     @State private var tiltOn = false
+
+    @State private var radialPick = "Press and hold a button, slide to a petal, release"
+
+    private let radialItems: [LumenRadialItem] = [
+        .init("Edit", systemImage: "pencil"),
+        .init("Copy", systemImage: "doc.on.doc"),
+        .init("Favorite", systemImage: "star.fill"),
+        .init("Share", systemImage: "square.and.arrow.up"),
+        .init("Delete", systemImage: "trash")
+    ]
+
+    private let fanItems: [LumenRadialItem] = [
+        .init("Camera", systemImage: "camera.fill"),
+        .init("Photo", systemImage: "photo"),
+        .init("Voice", systemImage: "mic.fill"),
+        .init("Location", systemImage: "location.fill")
+    ]
 
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
@@ -162,6 +179,10 @@ struct ContentView: View {
                 page { liquidTab }
                     .tabItem { Label("Liquid", systemImage: "drop") }
                     .tag(Tab.liquid)
+
+                page { radialTab }
+                    .tabItem { Label("Radial", systemImage: "circle.hexagongrid") }
+                    .tag(Tab.radial)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -756,6 +777,35 @@ struct ContentView: View {
                 Button("90%") { orbLevel = 0.9 }
                 Toggle("Tilt with device", isOn: $tiltOn)
                     .fixedSize()
+            }
+        }
+    }
+
+    // MARK: Radial
+
+    private var radialTab: some View {
+        VStack(spacing: 18) {
+            Text(radialPick)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 30) {
+                VStack(spacing: 6) {
+                    LumenRadialMenu("Actions", items: radialItems) { index in
+                        radialPick = "Picked \(radialItems[index].title)"
+                    }
+                    .frame(width: 260 * scale, height: 260 * scale)
+                    caption("Full circle", "hold and slide, or tap then tap")
+                }
+
+                VStack(spacing: 6) {
+                    LumenRadialMenu("Attach", items: fanItems, startAngle: .pi, sweep: -.pi) { index in
+                        radialPick = "Attached \(fanItems[index].title)"
+                    }
+                    .frame(width: 220 * scale, height: 220 * scale)
+                    .lumenStyle(.neon)
+                    caption("Fan", "half circle above the button")
+                }
             }
         }
     }
