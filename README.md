@@ -141,6 +141,27 @@ Sources/
 
 Open `Package.swift` in Xcode, which compiles the `.metal` files into the package's default library. `swift build` on the command line does not compile Metal shaders.
 
+## Tests
+
+`Tests/LumenUITests` runs with ⌘U in Xcode (open `Package.swift`) or `scripts/ci.sh`:
+
+- **Values:** clamping, steps, ordering, envelope limits, colour conversion, styles, audio sources.
+- **Shaders:** every fragment a style names exists and builds a pipeline, and Metal's reflection confirms that `LUControlUniforms` and each control's info struct have the same size in Swift and Metal.
+- **Rendering:** every control is drawn off screen and must draw something, keep the corners of its view clear (no glow boxes), react to value and enabled changes, and render the same way twice.
+- **Snapshots:** each render is compared with a reference PNG in `Tests/LumenUITests/__Snapshots__/<platform>-<GPU>/`. Missing references are recorded and the test is skipped; commit them. See the README in that folder for re-recording.
+
+GPU tests skip themselves on machines without Metal.
+
+## Performance
+
+- `LumenDiagnostics.isEnabled = true` reports frames per second, views per frame, CPU and GPU time per frame through `LumenDiagnostics.onStatistics` about once a second. The demo's stress tab shows it.
+- Lumen emits "Frame" and "View" signpost intervals (subsystem `LumenUI`, category `Rendering`); record with the os_signpost or Metal System Trace template in Instruments.
+- `PerformanceTests` measures GPU time per control (a table attached to the test result), main-thread cost of encoding 100 controls, and label rebuilds on resize. `scripts/ci.sh perf` runs them in Release.
+
+## CI
+
+`.gitlab-ci.yml` runs the tests on macOS and the iOS Simulator, builds the demo app, and runs the performance tests on the default branch (manual on other branches). All jobs call `scripts/ci.sh`. It needs a macOS runner: by default a self-hosted gitlab-runner tagged `macos`; the file shows how to switch to GitLab-hosted macOS runners. Result bundles are kept as job artifacts.
+
 ## Demo app
 
 `Demo/LumenDemo.xcodeproj` is a multiplatform app (iOS and macOS) that uses the package locally. It has one tab per control group, a shared settings bar (Enabled, Size, Light mode), a synthetic audio signal for the scope and meters, and a stress test that animates a grid of controls with an fps readout.

@@ -1,0 +1,104 @@
+import XCTest
+import Metal
+import LumenUIShaderTypes
+@testable import LumenUI
+
+/// Checks the shader library against the Swift side: every fragment a style
+/// names exists and links, and every struct Swift passes has the size Metal
+/// expects. A mismatch here means garbage uniforms, not a crash.
+@MainActor
+final class ShaderTests: XCTestCase {
+
+    private var styleFragments: [String] {
+        let s = LumenStyle.default
+        return [s.knobFragment, s.sliderFragment, s.verticalSliderFragment, s.toggleFragment,
+                s.stompFragment, s.xyPadFragment, s.wheelFragment, s.envelopeFragment,
+                s.scopeFragment, s.meterFragment, s.progressFragment, s.segmentedFragment,
+                s.rangeSliderFragment, s.colorWheelFragment, s.gaugeFragment,
+                s.radialMenuFragment, s.tabBarFragment]
+    }
+
+    private var buttonFragments: [String] {
+        let prefix = LumenStyle.default.buttonFragmentPrefix
+        let variants: [LumenButtonView.Variant] = [.ripple, .aurora, .jelly, .holdToConfirm, .burst, .keycap]
+        return variants.map { "\(prefix)_\($0.rawValue)_fragment" }
+    }
+
+    /// Size of the struct each fragment expects at buffer(1), when it has one.
+    private let infoSizes: [String: Int] = [
+        "lumen_knob_fragment": MemoryLayout<LULabelInfo>.stride,
+        "lumen_xypad_fragment": MemoryLayout<LUXYPadInfo>.stride,
+        "lumen_envelope_fragment": MemoryLayout<LUEnvelopeInfo>.stride,
+        "lumen_scope_fragment": MemoryLayout<LUScopeInfo>.stride,
+        "lumen_meter_fragment": MemoryLayout<LUMeterInfo>.stride,
+        "lumen_progress_fragment": MemoryLayout<LUProgressInfo>.stride,
+        "lumen_segmented_fragment": MemoryLayout<LUSegmentedInfo>.stride,
+        "lumen_range_slider_fragment": MemoryLayout<LURangeSliderInfo>.stride,
+        "lumen_color_wheel_fragment": MemoryLayout<LUColorWheelInfo>.stride,
+        "lumen_gauge_fragment": MemoryLayout<LUGaugeInfo>.stride,
+        "lumen_radial_menu_fragment": MemoryLayout<LURadialMenuInfo>.stride,
+        "lumen_tab_bar_fragment": MemoryLayout<LUTabBarInfo>.stride,
+        "lumen_button_ripple_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_aurora_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_jelly_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_hold_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_burst_fragment": MemoryLayout<LUButtonInfo>.stride,
+        "lumen_button_keycap_fragment": MemoryLayout<LUButtonInfo>.stride,
+    ]
+
+    func testEveryStyleFragmentExists() throws {
+        try requireMetal()
+        let names = Set(LumenRenderer.shared.functionNames)
+        XCTAssertTrue(names.contains("lumen_fullscreen_vertex"))
+        for name in styleFragments + buttonFragments {
+            XCTAssertTrue(names.contains(name), "Missing fragment function \(name)")
+        }
+    }
+
+    func testEveryFragmentBuildsAPipeline() throws {
+        try requireMetal()
+        let fragments = LumenRenderer.shared.functionNames.filter { $0.hasSuffix("_fragment") }
+        XCTAssertGreaterThanOrEqual(fragments.count, styleFragments.count + buttonFragments.count)
+        for name in fragments {
+            XCTAssertNoThrow(try LumenRenderer.shared.pipeline(fragment: name, pixelFormat: .bgra8Unorm),
+                             "Pipeline for \(name) failed")
+        }
+    }
+
+    func testStructSizesMatchMetal() throws {
+        try requireMetal()
+        let renderer = LumenRenderer.shared
+        let uniformSize = MemoryLayout<LUControlUniforms>.stride
+        guard let vertex = renderer.function(named: "lumen_fullscreen_vertex") else {
+            return XCTFail("Missing vertex function")
+        }
+
+        for name in styleFragments + buttonFragments {
+            guard let fragment = renderer.function(named: name) else {
+                XCTFail("Missing fragment function \(name)")
+                continue
+            }
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = vertex
+            descriptor.fragmentFunction = fragment
+            descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+
+            let (_, reflection) = try renderer.device.makeRenderPipelineState(descriptor: descriptor,
+                                                                              options: [.bindingInfo])
+            let buffers = (reflection?.fragmentBindings ?? []).compactMap { $0 as? MTLBufferBinding }
+            let sizes = Dictionary(buffers.map { ($0.index, $0.bufferDataSize) }, uniquingKeysWith: { a, _ in a })
+
+            XCTAssertEqual(sizes[0], uniformSize,
+                           "\(name): LUControlUniforms is \(uniformSize) bytes in Swift, \(sizes[0] ?? -1) in Metal")
+            if let expected = infoSizes[name] {
+                XCTAssertEqual(sizes[1], expected,
+                               "\(name): info struct is \(expected) bytes in Swift, \(sizes[1] ?? -1) in Metal")
+            }
+        }
+    }
+
+    func testUnknownFragmentFailsCleanly() throws {
+        try requireMetal()
+        XCTAssertThrowsError(try LumenRenderer.shared.pipeline(fragment: "no_such_fragment", pixelFormat: .bgra8Unorm))
+    }
+}

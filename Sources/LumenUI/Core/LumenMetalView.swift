@@ -101,24 +101,39 @@ open class LumenMetalView: LumenPlatformView {
             return false
         }
 
-        guard let drawable = metalLayer.nextDrawable() else { return true }
+        guard let drawable = metalLayer.nextDrawable() else {
+            LumenDiagnostics.noteMissedDrawable()
+            return true
+        }
 
+        guard encodePass(into: commandBuffer, target: drawable.texture, pipeline: pipeline, time: time) else {
+            return wantsMore
+        }
+
+        commandBuffer.present(drawable)
+        return wantsMore
+    }
+
+    /// Clears `target` and draws the control into it. Shared by on-screen
+    /// frames and offscreen rendering.
+    func encodePass(into commandBuffer: MTLCommandBuffer,
+                    target: MTLTexture,
+                    pipeline: MTLRenderPipelineState,
+                    time: CFTimeInterval) -> Bool {
         let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
 
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
-            return wantsMore
+            return false
         }
         encoder.setRenderPipelineState(pipeline)
         encodeUniforms(encoder, time: time)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
-
-        commandBuffer.present(drawable)
-        return wantsMore
+        return true
     }
 
     // MARK: Layout

@@ -1,0 +1,60 @@
+# LumenUI CI. Every job runs scripts/ci.sh, so it behaves the same locally.
+#
+# Runner: a macOS machine with Xcode 15 or later.
+# - Default: a self-hosted gitlab-runner (shell executor) registered with the
+#   tag "macos", for example on your own Mac. Real GPU, so the reference
+#   image comparisons run against the snapshots you recorded there.
+# - GitLab-hosted macOS runners (Premium/Ultimate, beta): replace the
+#   .macos template below with the commented one. They run on a virtual GPU,
+#   so they need their own snapshot folder (recorded on the first run).
+
+stages:
+  - test
+  - build
+  - performance
+
+.macos:
+  tags: [macos]
+
+# .macos:
+#   tags: [saas-macos-medium-m1]
+#   image: macos-15-xcode-16
+
+.results:
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - build/results/
+      - Tests/LumenUITests/__Snapshots__/
+
+test:macos:
+  extends: [.macos, .results]
+  stage: test
+  script:
+    - scripts/ci.sh test-macos
+
+test:ios:
+  extends: [.macos, .results]
+  stage: test
+  script:
+    - scripts/ci.sh test-ios
+
+build:demo:
+  extends: .macos
+  stage: build
+  rules:
+    - exists:
+        - Demo/LumenDemo.xcodeproj/project.pbxproj
+  script:
+    - scripts/ci.sh demo
+
+performance:
+  extends: [.macos, .results]
+  stage: performance
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - when: manual
+      allow_failure: true
+  script:
+    - scripts/ci.sh perf

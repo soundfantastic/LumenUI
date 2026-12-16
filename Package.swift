@@ -22,6 +22,12 @@ let package = Package(
             resources: [
                 .process("Shaders")
             ]
+        ),
+        .testTarget(
+            name: "LumenUITests",
+            dependencies: ["LumenUI", "LumenUIShaderTypes"],
+            path: "Tests/LumenUITests",
+            exclude: ["__Snapshots__"]
         )
     ]
 )

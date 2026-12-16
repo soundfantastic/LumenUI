@@ -1,6 +1,7 @@
 import Foundation
 import Metal
 import QuartzCore
+import os
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -13,6 +14,10 @@ import AppKit
 @MainActor
 final class LumenFrameScheduler: NSObject {
     static let shared = LumenFrameScheduler()
+
+    /// Intervals for Instruments (os_signpost): one "Frame" per display-link
+    /// tick, one "View" per control encoded in it.
+    static let signposter = OSSignposter(subsystem: "LumenUI", category: "Rendering")
 
     private struct WeakView {
         weak var view: LumenMetalView?
@@ -54,11 +59,38 @@ final class LumenFrameScheduler: NSObject {
         }
         commandBuffer.label = "Lumen.frame"
 
+        let signposter = Self.signposter
+        let measuring = LumenDiagnostics.isEnabled
+        let cpuStart = measuring ? CACurrentMediaTime() : 0
+        let frameInterval = signposter.beginInterval("Frame", id: signposter.makeSignpostID(),
+                                                     "\(views.count) views")
+
         let time = link.timestamp
-        for view in views where view.encodeFrame(into: commandBuffer, time: time) {
-            pending[ObjectIdentifier(view)] = WeakView(view: view)
+        for view in views {
+            let shader = view.fragmentFunctionName
+            let viewInterval = signposter.beginInterval("View", id: signposter.makeSignpostID(),
+                                                        "\(shader, privacy: .public)")
+            if view.encodeFrame(into: commandBuffer, time: time) {
+                pending[ObjectIdentifier(view)] = WeakView(view: view)
+            }
+            signposter.endInterval("View", viewInterval)
+        }
+
+        if measuring {
+            commandBuffer.addCompletedHandler { buffer in
+                let gpu = buffer.gpuEndTime - buffer.gpuStartTime
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { LumenDiagnostics.recordGPU(seconds: gpu) }
+                }
+            }
         }
         commandBuffer.commit()
+        signposter.endInterval("Frame", frameInterval)
+
+        if measuring {
+            let now = CACurrentMediaTime()
+            LumenDiagnostics.recordFrame(views: views.count, cpuSeconds: now - cpuStart, now: now)
+        }
 
         if pending.isEmpty {
             link.isPaused = true

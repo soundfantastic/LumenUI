@@ -82,7 +82,14 @@ public final class LumenRenderer: @unchecked Sendable {
         }
     }
 
-    private func function(named name: String) -> MTLFunction? {
+    /// Names of every function in the registered libraries.
+    var functionNames: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return libraries.flatMap(\.functionNames)
+    }
+
+    func function(named name: String) -> MTLFunction? {
         for library in libraries {
             if let function = library.makeFunction(name: name) {
                 return function

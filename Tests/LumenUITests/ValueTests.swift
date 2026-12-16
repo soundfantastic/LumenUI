@@ -1,0 +1,226 @@
+import XCTest
+@testable import LumenUI
+
+/// Value handling of the controls: clamping, steps, ordering.
+@MainActor
+final class ValueTests: XCTestCase {
+
+    func testKnobClampsAndQuantizes() throws {
+        try requireMetal()
+        let knob = LumenKnobView(frame: .zero)
+        knob.range = 0...10
+
+        knob.value = -5
+        XCTAssertEqual(knob.value, 0)
+        knob.value = 20
+        XCTAssertEqual(knob.value, 10)
+
+        knob.value = 3.4
+        XCTAssertEqual(knob.value, 3.4, accuracy: 1e-9, "Continuous knob keeps its value")
+
+        knob.steps = 11
+        XCTAssertEqual(knob.value, 3, accuracy: 1e-9, "Setting steps snaps the current value")
+        knob.value = 6.6
+        XCTAssertEqual(knob.value, 7, accuracy: 1e-9)
+        XCTAssertEqual(knob.normalizedValue(), 0.7, accuracy: 1e-6)
+        XCTAssertEqual(knob.tickCount, 11)
+    }
+
+    func testKnobRangeChangeClampsValue() throws {
+        try requireMetal()
+        let knob = LumenKnobView(frame: .zero)
+        knob.range = 0...100
+        knob.value = 80
+        knob.range = 0...50
+        XCTAssertEqual(knob.value, 50)
+    }
+
+    func testKnobIgnoresStepCountBelowTwo() throws {
+        try requireMetal()
+        let knob = LumenKnobView(frame: .zero)
+        knob.steps = 1
+        knob.value = 0.37
+        XCTAssertEqual(knob.value, 0.37, accuracy: 1e-9)
+    }
+
+    func testSliderClampsAndQuantizes() throws {
+        try requireMetal()
+        let slider = LumenSliderView(frame: .zero)
+        slider.range = -1...1
+        slider.value = 3
+        XCTAssertEqual(slider.value, 1)
+        XCTAssertEqual(slider.normalizedValue(), 1, accuracy: 1e-6)
+
+        slider.steps = 5   // -1, -0.5, 0, 0.5, 1
+        slider.value = 0.3
+        XCTAssertEqual(slider.value, 0.5, accuracy: 1e-9)
+        slider.value = -0.2
+        XCTAssertEqual(slider.value, 0, accuracy: 1e-9)
+    }
+
+    func testWheelClamps() throws {
+        try requireMetal()
+        let wheel = LumenWheelView(frame: .zero)
+        wheel.range = -2...2
+        wheel.value = 5
+        XCTAssertEqual(wheel.value, 2)
+        wheel.value = -5
+        XCTAssertEqual(wheel.value, -2)
+        XCTAssertEqual(wheel.normalizedValue(), 0, accuracy: 1e-6)
+    }
+
+    func testWheelShowsCenterDetentOnlyForPitchBend() throws {
+        try requireMetal()
+        let wheel = LumenWheelView(frame: .zero)
+        wheel.mode = .modulation
+        XCTAssertEqual(wheel.tickCount, 0)
+        wheel.mode = .pitchBend
+        XCTAssertEqual(wheel.tickCount, 1)
+    }
+
+    func testRangeSliderOrdersValues() throws {
+        try requireMetal()
+        let slider = LumenRangeSliderView(frame: .zero)
+        slider.setValues(lower: 0.8, upper: 0.2)
+        XCTAssertEqual(slider.lowerValue, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(slider.upperValue, 0.8, accuracy: 1e-9)
+    }
+
+    func testRangeSliderKeepsMinimumDistance() throws {
+        try requireMetal()
+        let slider = LumenRangeSliderView(frame: .zero)
+        slider.minimumDistance = 0.3
+        slider.setValues(lower: 0.5, upper: 0.6)
+        XCTAssertEqual(slider.upperValue - slider.lowerValue, 0.3, accuracy: 1e-9)
+
+        slider.setValues(lower: 0.95, upper: 1.0)
+        XCTAssertEqual(slider.upperValue, 1.0, accuracy: 1e-9, "Gap stays inside the range")
+        XCTAssertEqual(slider.lowerValue, 0.7, accuracy: 1e-9)
+    }
+
+    func testRangeSliderQuantizes() throws {
+        try requireMetal()
+        let slider = LumenRangeSliderView(frame: .zero)
+        slider.steps = 5
+        slider.setValues(lower: 0.3, upper: 0.6)
+        XCTAssertEqual(slider.lowerValue, 0.25, accuracy: 1e-9)
+        XCTAssertEqual(slider.upperValue, 0.5, accuracy: 1e-9)
+    }
+
+    func testXYPadClampsToRanges() throws {
+        try requireMetal()
+        let pad = LumenXYPadView(frame: .zero)
+        pad.xRange = 0...10
+        pad.yRange = -1...1
+        pad.setPosition(x: 12, y: -3)
+        XCTAssertEqual(pad.x, 10)
+        XCTAssertEqual(pad.y, -1)
+    }
+
+    func testUnitValuesClamp() throws {
+        try requireMetal()
+        let gauge = LumenGaugeView(frame: .zero)
+        gauge.value = 1.4
+        XCTAssertEqual(gauge.value, 1)
+
+        let ring = LumenProgressRingView(frame: .zero)
+        ring.value = -0.2
+        XCTAssertEqual(ring.value, 0)
+    }
+
+    func testSegmentedClampsSelection() throws {
+        try requireMetal()
+        let picker = LumenSegmentedView(frame: .zero)
+        picker.titles = ["A", "B", "C"]
+        picker.selectedIndex = 7
+        XCTAssertEqual(picker.selectedIndex, 2)
+        picker.selectedIndex = -1
+        XCTAssertEqual(picker.selectedIndex, 0)
+
+        picker.selectedIndex = 2
+        picker.titles = ["A", "B"]
+        XCTAssertEqual(picker.selectedIndex, 1, "Removing titles keeps the selection valid")
+    }
+
+    func testTabBarClampsSelection() throws {
+        try requireMetal()
+        let bar = LumenTabBarView(frame: .zero)
+        bar.items = Fixtures.items
+        bar.selectedIndex = 10
+        XCTAssertEqual(bar.selectedIndex, Fixtures.items.count - 1)
+    }
+
+    func testEnvelopeIsClampedToLimits() throws {
+        try requireMetal()
+        let view = LumenEnvelopeView(frame: .zero)
+        view.maxAttack = 2
+        view.envelope = LumenEnvelope(attack: 10, decay: 0, sustain: 1.5, release: -1)
+        XCTAssertEqual(view.envelope.attack, 2)
+        XCTAssertGreaterThan(view.envelope.decay, 0, "Times never reach zero")
+        XCTAssertGreaterThan(view.envelope.release, 0)
+        XCTAssertEqual(view.envelope.sustain, 1)
+
+        view.maxRelease = 0.5
+        view.envelope = LumenEnvelope(release: 3)
+        XCTAssertEqual(view.envelope.release, 0.5)
+    }
+}
+
+/// Plain value types and data sources (no Metal needed except for sources).
+final class ModelTests: XCTestCase {
+
+    func testHSBPrimaries() {
+        assertRGB(LumenHSB(hue: 0, saturation: 1, brightness: 1).rgb, 1, 0, 0)
+        assertRGB(LumenHSB(hue: 1.0 / 3, saturation: 1, brightness: 1).rgb, 0, 1, 0)
+        assertRGB(LumenHSB(hue: 2.0 / 3, saturation: 1, brightness: 1).rgb, 0, 0, 1)
+        assertRGB(LumenHSB(hue: 1.0 / 6, saturation: 1, brightness: 1).rgb, 1, 1, 0)
+    }
+
+    func testHSBGrayAndBlack() {
+        assertRGB(LumenHSB(hue: 0.4, saturation: 0, brightness: 0.5).rgb, 0.5, 0.5, 0.5)
+        assertRGB(LumenHSB(hue: 0.7, saturation: 1, brightness: 0).rgb, 0, 0, 0)
+    }
+
+    func testHSBRGBAIsOpaque() {
+        XCTAssertEqual(LumenHSB(hue: 0.2, saturation: 0.5, brightness: 0.5).rgba.w, 1)
+    }
+
+    func testMeterSourceVersionAdvances() {
+        let source = LumenMeterSource()
+        let before = source.snapshot().version
+        source.push(peaks: [0.5, 0.25])
+        let snapshot = source.snapshot()
+        XCTAssertEqual(snapshot.version, before + 1)
+        XCTAssertEqual(snapshot.peaks, [0.5, 0.25])
+        XCTAssertNil(snapshot.rms)
+    }
+
+    func testMeterSourceComputesPeakAndRMS() {
+        let source = LumenMeterSource()
+        let samples: [Float] = [0.5, -1, 0.5, -0.5]
+        samples.withUnsafeBufferPointer { source.push(channels: [$0]) }
+        let snapshot = source.snapshot()
+        XCTAssertEqual(snapshot.peaks.first ?? 0, 1, accuracy: 1e-6)
+        let meanSquare: Float = (0.25 + 1.0 + 0.25 + 0.25) / 4
+        let expectedRMS = meanSquare.squareRoot()
+        XCTAssertEqual(snapshot.rms?.first ?? 0, expectedRMS, accuracy: 1e-6)
+    }
+
+    func testScopeSourceKeepsLatestData() {
+        let source = LumenScopeSource()
+        source.pushSpectrum([0.1, 0.2, 0.3], sampleRate: 44_100)
+        source.pushWaveform([0, 1, -1])
+        let snapshot = source.snapshot()
+        XCTAssertEqual(snapshot.spectrum, [0.1, 0.2, 0.3])
+        XCTAssertEqual(snapshot.sampleRate, 44_100)
+        XCTAssertEqual(snapshot.waveform, [0, 1, -1])
+        XCTAssertNil(snapshot.levels, "Pushing a spectrum clears precomputed levels")
+    }
+
+    private func assertRGB(_ c: SIMD3<Double>, _ r: Double, _ g: Double, _ b: Double,
+                           file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(c.x, r, accuracy: 1e-9, "red", file: file, line: line)
+        XCTAssertEqual(c.y, g, accuracy: 1e-9, "green", file: file, line: line)
+        XCTAssertEqual(c.z, b, accuracy: 1e-9, "blue", file: file, line: line)
+    }
+}

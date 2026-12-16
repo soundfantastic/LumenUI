@@ -133,6 +133,7 @@ struct ContentView: View {
 
     @State private var animateStress = false
     @State private var frameMeter = FrameRateMeter()
+    @State private var renderStats: LumenRenderStatistics?
 
     private let gridStyles: [LumenStyle] = [.default, .ember, .neon]
 
@@ -888,7 +889,33 @@ struct ContentView: View {
 
     // MARK: Stress
 
+    private var renderStatsText: String {
+        guard let s = renderStats, s.framesPerSecond > 0 else { return "Render stats: waiting for frames" }
+        return String(format: "Lumen %.0f frames/s · %.0f views/frame · CPU %.2f ms · GPU %.2f ms (max %.2f)%@",
+                      s.framesPerSecond, s.viewsPerFrame, s.cpuMilliseconds,
+                      s.gpuMilliseconds, s.maxGPUMilliseconds,
+                      s.missedDrawables > 0 ? " · \(s.missedDrawables) missed" : "")
+    }
+
+    private func startRenderStats() {
+        let stats = $renderStats
+        LumenDiagnostics.onStatistics = { stats.wrappedValue = $0 }
+        LumenDiagnostics.isEnabled = true
+    }
+
+    private func stopRenderStats() {
+        LumenDiagnostics.isEnabled = false
+        LumenDiagnostics.onStatistics = nil
+        renderStats = nil
+    }
+
     private var stressTab: some View {
+        stressContent
+            .onAppear { startRenderStats() }
+            .onDisappear { stopRenderStats() }
+    }
+
+    private var stressContent: some View {
         TimelineView(.animation(minimumInterval: nil, paused: !animateStress)) { context in
             let t: Double? = animateStress ? context.date.timeIntervalSinceReferenceDate : nil
             let rate = animateStress ? frameMeter.tick(context.date) : 0
@@ -904,6 +931,11 @@ struct ContentView: View {
                         .frame(width: 60, alignment: .leading)
                 }
                 .frame(width: 314, alignment: .leading)
+
+                Text(renderStatsText)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 314, alignment: .leading)
 
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
                           spacing: 10) {
