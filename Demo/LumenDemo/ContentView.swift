@@ -37,6 +37,9 @@ struct ContentView: View {
     @State private var gridToggles = (0..<12).map { $0.isMultiple(of: 2) }
     @State private var gridStomps = (0..<6).map { $0.isMultiple(of: 3) }
 
+    @State private var animateStress = false
+    @State private var frameMeter = FrameRateMeter()
+
     private let gridStyles: [LumenStyle] = [.default, .ember, .neon]
 
     private var scale: CGFloat { size / 96 }
@@ -213,52 +216,91 @@ struct ContentView: View {
     // MARK: Stress
 
     private var stressTab: some View {
-        VStack(spacing: 14) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
-                      spacing: 10) {
-                ForEach(gridValues.indices, id: \.self) { index in
-                    LumenKnob("Knob \(index + 1)", value: $gridValues[index], defaultValue: 0.5)
-                        .frame(width: 44, height: 44)
-                        .lumenStyle(gridStyles[index % gridStyles.count])
-                }
-            }
+        TimelineView(.animation(minimumInterval: nil, paused: !animateStress)) { context in
+            let t: Double? = animateStress ? context.date.timeIntervalSinceReferenceDate : nil
+            let rate = animateStress ? frameMeter.tick(context.date) : 0
 
-            HStack(spacing: 4) {
-                ForEach(gridFaders.indices, id: \.self) { index in
-                    LumenSlider("Grid fader \(index + 1)", value: $gridFaders[index], defaultValue: 0.5,
-                                axis: .vertical, thickness: 22)
-                        .frame(height: 90)
-                        .lumenStyle(gridStyles[index % gridStyles.count])
+            VStack(spacing: 14) {
+                HStack(spacing: 16) {
+                    Toggle("Animate all", isOn: $animateStress)
+                        .fixedSize()
+                    Text(animateStress ? "\(Int(rate.rounded())) fps" : "Paused")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 60, alignment: .leading)
                 }
-            }
+                .frame(width: 314, alignment: .leading)
 
-            VStack(spacing: 4) {
-                ForEach(gridSliders.indices, id: \.self) { index in
-                    LumenSlider("Grid slider \(index + 1)", value: $gridSliders[index], defaultValue: 0.5,
-                                steps: index.isMultiple(of: 2) ? nil : 9, thickness: 24)
-                        .lumenStyle(gridStyles[index % gridStyles.count])
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
+                          spacing: 10) {
+                    ForEach(gridValues.indices, id: \.self) { index in
+                        LumenKnob("Knob \(index + 1)",
+                                  value: animated($gridValues[index], wave(t, index, speed: 1.3)),
+                                  defaultValue: 0.5)
+                            .frame(width: 44, height: 44)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
                 }
-            }
-            .frame(width: 314)
 
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
-                      spacing: 8) {
-                ForEach(gridToggles.indices, id: \.self) { index in
-                    LumenToggle("Grid toggle \(index + 1)", isOn: $gridToggles[index])
-                        .frame(width: 44)
-                        .lumenStyle(gridStyles[index % gridStyles.count])
+                HStack(spacing: 4) {
+                    ForEach(gridFaders.indices, id: \.self) { index in
+                        LumenSlider("Grid fader \(index + 1)",
+                                    value: animated($gridFaders[index], wave(t, index, speed: 2.1)),
+                                    defaultValue: 0.5, axis: .vertical, thickness: 22)
+                            .frame(height: 90)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
                 }
-                ForEach(gridStomps.indices, id: \.self) { index in
-                    LumenStompButton("Grid stomp \(index + 1)", isOn: $gridStomps[index])
-                        .frame(width: 44)
-                        .lumenStyle(gridStyles[index % gridStyles.count])
-                }
-            }
 
-            Text("24 knobs · 16 sliders · 12 toggles · 6 stomps")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                VStack(spacing: 4) {
+                    ForEach(gridSliders.indices, id: \.self) { index in
+                        LumenSlider("Grid slider \(index + 1)",
+                                    value: animated($gridSliders[index], wave(t, index * 3, speed: 0.9)),
+                                    defaultValue: 0.5,
+                                    steps: index.isMultiple(of: 2) ? nil : 9, thickness: 24)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+                .frame(width: 314)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 6),
+                          spacing: 8) {
+                    ForEach(gridToggles.indices, id: \.self) { index in
+                        LumenToggle("Grid toggle \(index + 1)",
+                                    isOn: animated($gridToggles[index], wave(t, index, speed: 1.7)))
+                            .frame(width: 44)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                    ForEach(gridStomps.indices, id: \.self) { index in
+                        LumenStompButton("Grid stomp \(index + 1)",
+                                         isOn: animated($gridStomps[index], wave(t, index * 2, speed: 2.5)))
+                            .frame(width: 44)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
+        .onChange(of: animateStress) { _, _ in frameMeter.reset() }
+    }
+
+    /// 0...1 wave for control `index` at time `t`, or nil when not animating.
+    private func wave(_ t: Double?, _ index: Int, speed: Double) -> Double? {
+        guard let t else { return nil }
+        return 0.5 + 0.5 * sin(t * speed * 2 + Double(index) * 0.45)
+    }
+
+    private func animated(_ binding: Binding<Double>, _ value: Double?) -> Binding<Double> {
+        guard let value else { return binding }
+        return .constant(value)
+    }
+
+    private func animated(_ binding: Binding<Bool>, _ value: Double?) -> Binding<Bool> {
+        guard let value else { return binding }
+        return .constant(value > 0.5)
     }
 
     // MARK: Helpers
@@ -271,6 +313,26 @@ struct ContentView: View {
             Text(value)
                 .font(.caption.monospacedDigit())
         }
+    }
+}
+
+/// Smoothed rate of SwiftUI timeline updates while the stress test animates.
+final class FrameRateMeter {
+    private var last: Date?
+    private var smoothed: Double = 0
+
+    func tick(_ date: Date) -> Double {
+        defer { last = date }
+        guard let last else { return smoothed }
+        let dt = date.timeIntervalSince(last)
+        guard dt > 0 else { return smoothed }
+        smoothed = smoothed == 0 ? 1 / dt : smoothed * 0.9 + (1 / dt) * 0.1
+        return smoothed
+    }
+
+    func reset() {
+        last = nil
+        smoothed = 0
     }
 }
 
