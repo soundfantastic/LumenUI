@@ -164,7 +164,8 @@ public final class LumenVectorscopeView: LumenControlView {
         let meterSpace: CGFloat = 26
         let radius = max(min(bounds.width * 0.5 - 14, (bounds.height - meterSpace) * 0.5 - 12), 8)
         let center = CGPoint(x: 0, y: meterSpace * 0.5)
-        return (center, radius, -bounds.height * 0.5 + 14, min(radius * 2, bounds.width - 40))
+        // Leave room for the −1 and +1 labels beside the meter.
+        return (center, radius, -bounds.height * 0.5 + 14, max(min(radius * 2, bounds.width - 64), 20))
     }
 
     public override func encodeUniforms(_ encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
