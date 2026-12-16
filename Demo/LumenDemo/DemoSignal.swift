@@ -9,6 +9,8 @@ import LumenUI
 final class DemoSignal {
     let spectrum = LumenScopeSource()
     let waveform = LumenScopeSource()
+    let stereoMeters = LumenMeterSource()
+    let busMeters = LumenMeterSource()
 
     private let sampleRate = 48_000.0
     private let log2n: vDSP_Length = 11
@@ -33,9 +35,35 @@ final class DemoSignal {
         // precise sine phases.
         let start = startTime ?? time
         startTime = start
-        let samples = render(at: time - start)
+        let relative = time - start
+        let samples = render(at: relative)
         spectrum.pushSpectrum(fft(samples), sampleRate: sampleRate)
         waveform.pushWaveform(triggered(samples, length: 1024))
+        pushMeters(samples, time: relative)
+    }
+
+    /// Stereo meters pump with a slow LFO, and the left channel overshoots
+    /// for a moment every 7 s to light the clip indicator.
+    /// The 8-channel bus gives each channel its own movement.
+    private func pushMeters(_ samples: [Float], time: Double) {
+        var peak: Float = 0
+        var rms: Float = 0
+        vDSP_maxmgv(samples, 1, &peak, vDSP_Length(samples.count))
+        vDSP_rmsqv(samples, 1, &rms, vDSP_Length(samples.count))
+
+        func pump(_ phase: Double) -> Float {
+            Float(0.35 + 0.65 * pow(max(0, sin(time * 2.3 + phase)), 2))
+        }
+        let spike: Float = time.truncatingRemainder(dividingBy: 7) < 0.12 ? 2.6 : 1
+        let left = pump(0) * spike
+        let right = pump(0.6)
+        stereoMeters.push(peaks: [peak * left, peak * right], rms: [rms * left, rms * right])
+
+        let bus = (0..<8).map { channel -> Float in
+            let wave = 0.5 + 0.5 * sin(time * (0.7 + 0.23 * Double(channel)) + Double(channel))
+            return Float(0.15 + 0.85 * wave * wave)
+        }
+        busMeters.push(peaks: bus.map { $0 * peak }, rms: bus.map { $0 * rms })
     }
 
     private func render(at time: Double) -> [Float] {

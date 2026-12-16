@@ -15,6 +15,12 @@ public struct LumenStyle: Equatable, Sendable {
     public var wheelFragment: String
     public var envelopeFragment: String
     public var scopeFragment: String
+    public var meterFragment: String
+
+    /// Level meter warning zone (sRGB, straight alpha).
+    public var warningColor = SIMD4<Float>(1.00, 0.74, 0.22, 1)
+    /// Level meter clip zone and clip light.
+    public var clipColor = SIMD4<Float>(1.00, 0.27, 0.23, 1)
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
@@ -27,7 +33,8 @@ public struct LumenStyle: Equatable, Sendable {
                 xyPadFragment: String = "lumen_xypad_fragment",
                 wheelFragment: String = "lumen_wheel_fragment",
                 envelopeFragment: String = "lumen_envelope_fragment",
-                scopeFragment: String = "lumen_scope_fragment") {
+                scopeFragment: String = "lumen_scope_fragment",
+                meterFragment: String = "lumen_meter_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
@@ -40,6 +47,7 @@ public struct LumenStyle: Equatable, Sendable {
         self.wheelFragment = wheelFragment
         self.envelopeFragment = envelopeFragment
         self.scopeFragment = scopeFragment
+        self.meterFragment = meterFragment
     }
 
     public init(accent: Color,
@@ -53,7 +61,8 @@ public struct LumenStyle: Equatable, Sendable {
                 xyPadFragment: String = "lumen_xypad_fragment",
                 wheelFragment: String = "lumen_wheel_fragment",
                 envelopeFragment: String = "lumen_envelope_fragment",
-                scopeFragment: String = "lumen_scope_fragment") {
+                scopeFragment: String = "lumen_scope_fragment",
+                meterFragment: String = "lumen_meter_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
@@ -65,7 +74,8 @@ public struct LumenStyle: Equatable, Sendable {
                   xyPadFragment: xyPadFragment,
                   wheelFragment: wheelFragment,
                   envelopeFragment: envelopeFragment,
-                  scopeFragment: scopeFragment)
+                  scopeFragment: scopeFragment,
+                  meterFragment: meterFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {

@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -45,6 +45,8 @@ struct ContentView: View {
 
     @State private var signal = DemoSignal()
     @State private var scopeRunning = true
+    @State private var metersRunning = true
+    @State private var sendLevel = 0.5
 
     @State private var gridValues = Array(repeating: 0.5, count: 24)
     @State private var gridFaders = (0..<12).map { Double($0) / 11 }
@@ -96,6 +98,10 @@ struct ContentView: View {
                 page { scopeTab }
                     .tabItem { Label("Scope", systemImage: "waveform") }
                     .tag(Tab.scope)
+
+                page { metersTab }
+                    .tabItem { Label("Meters", systemImage: "speaker.wave.3") }
+                    .tag(Tab.meters)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -376,6 +382,55 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Meters
+
+    private var metersTab: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !metersRunning)) { context in
+            let _ = metersRunning ? signal.update(time: context.date.timeIntervalSinceReferenceDate) : ()
+
+            VStack(spacing: 22) {
+                HStack(spacing: 16) {
+                    Toggle("Running", isOn: $metersRunning)
+                        .fixedSize()
+                    Text("Tap a meter to clear its clip light")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(alignment: .bottom, spacing: 28) {
+                    VStack(spacing: 8) {
+                        LumenMeter("Master", source: signal.stereoMeters, isLive: metersRunning)
+                            .frame(width: 44 * scale, height: 220 * scale)
+                        caption("Master", "24 segments")
+                    }
+
+                    VStack(spacing: 8) {
+                        LumenMeter("Master smooth", source: signal.stereoMeters, segments: 0, isLive: metersRunning)
+                            .frame(width: 30 * scale, height: 220 * scale)
+                            .lumenStyle(.neon)
+                        caption("Smooth", "RMS + peak")
+                    }
+
+                    VStack(spacing: 8) {
+                        LumenMeter("Bus", source: signal.busMeters, segments: 16, isLive: metersRunning)
+                            .frame(width: 120 * scale, height: 160 * scale)
+                            .lumenStyle(.ember)
+                        caption("8-channel bus", "16 segments")
+                    }
+                }
+
+                VStack(spacing: 8) {
+                    LumenMeter("Send", levels: [sendLevel], segments: 0, orientation: .horizontal)
+                        .frame(width: 260 * scale, height: 18 * scale)
+                    LumenSlider("Send level", value: $sendLevel, in: 0...1.2, defaultValue: 0.5,
+                                thickness: 24 * scale) { isEditing = $0 }
+                        .frame(width: 260 * scale)
+                    caption("Driven by SwiftUI state", String(format: "%.1f dB", 20 * log10(max(sendLevel, 1e-6))))
+                }
+            }
+        }
+    }
+
     // MARK: Stress
 
     private var stressTab: some View {
@@ -472,14 +527,19 @@ struct ContentView: View {
 
                 HStack(spacing: 14) {
                     LumenScope("Grid spectrum", source: signal.spectrum, bandCount: 32, isLive: animateStress)
-                        .frame(width: 150, height: 60)
+                        .frame(width: 120, height: 60)
                         .lumenStyle(.neon)
                     LumenScope("Grid scope", source: signal.waveform, mode: .waveform, isLive: animateStress)
-                        .frame(width: 150, height: 60)
+                        .frame(width: 120, height: 60)
                         .lumenStyle(.ember)
+                    LumenMeter("Grid meter", source: signal.stereoMeters, segments: 12, isLive: animateStress)
+                        .frame(width: 20, height: 60)
+                    LumenMeter("Grid bus", source: signal.busMeters, segments: 0, isLive: animateStress)
+                        .frame(width: 40, height: 60)
+                        .lumenStyle(.neon)
                 }
 
-                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes")
+                Text("24 knobs · 16 sliders · 12 toggles · 6 stomps · 2 pads · 4 wheels · 2 envelopes · 2 scopes · 2 meters")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

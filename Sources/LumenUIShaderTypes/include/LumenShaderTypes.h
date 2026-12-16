@@ -63,4 +63,21 @@ typedef struct {
     float padding[3];
 } LUScopeInfo;
 
+// Level meter state (buffer 1). Levels are normalized 0...1 along the meter.
+typedef struct {
+    simd_float4 area;          // left, bottom, right, top (points, centered, y up)
+    simd_float4 warnColor;
+    simd_float4 clipColor;
+    float levels[8];           // main bar per channel
+    float peaks[8];            // peak hold per channel
+    float clips[8];            // clip light per channel, 0...1
+    int channels;
+    int segments;              // 0 = smooth bar
+    int vertical;              // 1 = vertical, 0 = horizontal
+    float warnStart;           // normalized start of the warning zone
+    float clipStart;           // normalized start of the clip zone
+    float clipLight;           // length of the clip light in points (0 = none)
+    float padding[2];
+} LUMeterInfo;
+
 #endif
