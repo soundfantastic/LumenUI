@@ -184,3 +184,7 @@ GPU tests skip themselves on machines without Metal.
 ## Demo app
 
 `Demo/LumenDemo.xcodeproj` is a multiplatform app (iOS and macOS) that uses the package locally. It has one tab per control group, a shared settings bar (Enabled, Size, Light mode), a synthetic audio signal for the scope and meters, and a stress test that animates a grid of controls with an fps readout.
+
+## License
+
+LumenUI is released under the MIT License. See [LICENSE](LICENSE).
