@@ -165,6 +165,40 @@ enum Fixtures {
         menuFixture(.drum),
         tooltipFixture(),
         toastFixture(),
+        ControlFixture(name: "piano", size: CGSize(width: 360, height: 140)) {
+            let v = prepare(LumenPianoView(frame: .zero))
+            v.lowestNote = 48
+            v.keyCount = 25
+            v.scale = [0, 2, 4, 5, 7, 9, 11]
+            v.root = 0
+            v.noteOn(60, velocity: 0.9)
+            v.noteOn(64, velocity: 0.6)
+            v.noteOn(66, velocity: 1)
+            return v
+        },
+        ControlFixture(name: "eq", size: CGSize(width: 360, height: 200)) {
+            let v = prepare(LumenEQView(frame: .zero))
+            v.bands = [LumenEQBand(.lowCut, frequency: 40, q: 0.7),
+                       LumenEQBand(frequency: 250, gain: -4, q: 1.2),
+                       LumenEQBand(frequency: 2500, gain: 5, q: 0.8),
+                       LumenEQBand(.highShelf, frequency: 10_000, gain: 3, q: 0.7)]
+            return v
+        },
+        ControlFixture(name: "sequencer", size: CGSize(width: 360, height: 150)) {
+            let v = prepare(LumenSequencerView(frame: .zero))
+            v.rowNames = ["Kick", "Snare", "Hat", "Perc"]
+            v.pattern = ["1000100010001010", "0000100000001000", "1010101010111010", "0010000100100001"].map { row in
+                row.enumerated().map { index, c in LumenStep(c == "1", velocity: index % 4 == 0 ? 1 : 0.6) }
+            }
+            v.playhead = 4.3
+            return v
+        },
+        ControlFixture(name: "fretboard", size: CGSize(width: 400, height: 150)) {
+            let v = prepare(LumenFretboardView(frame: .zero))
+            v.scale = [9, 0, 2, 4, 7]
+            v.root = 9
+            return v
+        },
         ControlFixture(name: "row-value", size: CGSize(width: 360, height: 48), fillsBounds: true) {
             let v = prepare(LumenListRowView(frame: .zero))
             v.title = "General"

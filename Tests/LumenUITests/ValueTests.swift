@@ -302,6 +302,65 @@ final class ValueTests: XCTestCase {
         XCTAssertEqual(row.accessibilityValueText, "Off for 2 hours, On")
     }
 
+    func testPianoFindsKeysAndVelocity() throws {
+        try requireMetal()
+        let piano = LumenPianoView(frame: CGRect(x: 0, y: 0, width: 300, height: 140))
+        piano.lowestNote = 48
+        piano.keyCount = 13   // C3...C4: 8 white keys
+        let whiteWidth = (300.0 - 2) / 8
+
+        let low = piano.key(at: CGPoint(x: 1 + whiteWidth * 0.5, y: 135))
+        XCTAssertEqual(low?.note, 48)
+        XCTAssertGreaterThan(low?.velocity ?? 0, 0.9, "Near the front edge is loud")
+
+        let sharp = piano.key(at: CGPoint(x: 1 + whiteWidth, y: 40))
+        XCTAssertEqual(sharp?.note, 49, "The upper part between C and D is C sharp")
+
+        piano.lowestNote = 49
+        XCTAssertEqual(piano.lowestNote, 48, "The keyboard starts on a white key")
+    }
+
+    func testEQBandResponses() {
+        let peak = LumenEQBand(frequency: 1000, gain: 6, q: 1)
+        XCTAssertEqual(peak.response(at: 1000, sampleRate: 48_000), 6, accuracy: 0.05)
+        XCTAssertEqual(peak.response(at: 50, sampleRate: 48_000), 0, accuracy: 0.1)
+
+        let cut = LumenEQBand(.lowCut, frequency: 100, q: 1 / 2.0.squareRoot())
+        XCTAssertEqual(cut.response(at: 100, sampleRate: 48_000), -3.01, accuracy: 0.05)
+
+        let shelf = LumenEQBand(.highShelf, frequency: 2000, gain: 4, q: 0.7)
+        XCTAssertEqual(shelf.response(at: 18_000, sampleRate: 48_000), 4, accuracy: 0.2)
+
+        var off = peak
+        off.isEnabled = false
+        XCTAssertEqual(off.response(at: 1000, sampleRate: 48_000), 0)
+    }
+
+    func testSequencerShapesAndToggles() throws {
+        try requireMetal()
+        let sequencer = LumenSequencerView(frame: .zero)
+        sequencer.rowNames = ["Kick", "Snare", "Hat"]
+        sequencer.stepCount = 16
+        XCTAssertEqual(sequencer.pattern.count, 3)
+        XCTAssertEqual(sequencer.pattern.map(\.count), [16, 16, 16])
+
+        var changed: [[LumenStep]]?
+        sequencer.onChange = { changed = $0 }
+        sequencer.toggle(row: 1, step: 2)
+        XCTAssertTrue(sequencer.pattern[1][2].isOn)
+        XCTAssertEqual(changed?[1][2].isOn, true)
+    }
+
+    func testFretboardPositions() throws {
+        try requireMetal()
+        let board = LumenFretboardView(frame: .zero)
+        XCTAssertEqual(board.note(string: 2, fret: 2), 52)
+        let a = board.position(of: 45)
+        XCTAssertEqual(a?.string, 1, "Open A string rather than the 5th fret of the low E")
+        XCTAssertEqual(a?.fret, 0)
+        XCTAssertNil(board.position(of: 30), "Below the lowest string")
+    }
+
     func testTextFieldSyncsTextWithSystemField() throws {
         try requireMetal()
         let field = LumenTextFieldView(frame: CGRect(x: 0, y: 0, width: 280, height: 60))

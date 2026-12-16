@@ -355,4 +355,67 @@ typedef struct {
     float padding;
 } LUListRowInfo;
 
+// Piano keyboard. Keys are numbered from lowestNote (a white key).
+#define LU_PIANO_MAX_KEYS 88
+
+typedef struct {
+    simd_float4 keys[LU_PIANO_MAX_KEYS];  // glow, velocity, down (0...1), mark (0 none, 1 scale tone, 2 root)
+    int lowestNote;
+    int keyCount;
+    int whiteCount;
+    float blackHeight;                    // fraction of the key height
+    float topInset;                       // points above the keys for the glow
+    float padding[3];
+} LUPianoInfo;
+
+// Parametric EQ. Coefficients are normalized biquads (a0 = 1).
+#define LU_EQ_MAX_BANDS 8
+#define LU_EQ_SPECTRUM 64
+
+typedef struct {
+    simd_float4 coeffs[LU_EQ_MAX_BANDS];   // b0, b1, b2, a1
+    simd_float4 coeffs2[LU_EQ_MAX_BANDS];  // a2, enabled, node x, node y (centered points, y up)
+    float spectrum[LU_EQ_SPECTRUM];        // 0...1, log-spaced from minFreq to maxFreq
+    simd_float4 plot;                      // lower-left x, y, width, height (centered points, y up)
+    simd_float4 labelRect;                 // axis labels mask
+    int bandCount;
+    int selected;                          // -1 none
+    float minFreq;
+    float maxFreq;
+    float rangeDB;                         // plot spans -rangeDB...+rangeDB
+    float sampleRate;
+    float hasSpectrum;
+    float hasLabels;
+} LUEQInfo;
+
+// Step sequencer. Cell i = row * steps + step.
+#define LU_SEQ_MAX_CELLS 256
+
+typedef struct {
+    simd_float4 cells[LU_SEQ_MAX_CELLS / 4];       // animated on amount, four cells per vector
+    simd_float4 velocities[LU_SEQ_MAX_CELLS / 4];
+    simd_float4 grid;                              // lower-left x, y, width, height of the steps
+    simd_float4 labelRect;
+    float playhead;                                // fractional step; negative: stopped
+    int rows;
+    int steps;
+    float stepsPerBeat;
+    float hasLabels;
+    float padding[3];
+} LUSequencerInfo;
+
+// Fretboard. String 0 is the lowest, drawn at the bottom.
+#define LU_FRET_MAX_STRINGS 8
+#define LU_FRET_MAX_MARKS 64
+
+typedef struct {
+    simd_float4 strings[LU_FRET_MAX_STRINGS];  // amplitude, phase, fretted at (fret, 0 = open), glow
+    simd_float4 marks[LU_FRET_MAX_MARKS];      // string, fret, kind (1 scale tone, 2 root), alpha
+    simd_float4 board;                         // lower-left x, y, width, height (centered points, y up)
+    int stringCount;
+    int fretCount;
+    int markCount;
+    float nutWidth;
+} LUFretboardInfo;
+
 #endif

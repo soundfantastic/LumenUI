@@ -3,7 +3,7 @@ import LumenUI
 
 struct ContentView: View {
     private enum Tab: Hashable {
-        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, stress
+        case knobs, sliders, switches, xyPad, wheels, envelope, scope, meters, progress, buttons, segmented, range, color, liquid, radial, tabBar, textField, stepper, menus, feedback, list, instruments, stress
     }
 
     @State private var tab: Tab = .knobs
@@ -25,6 +25,18 @@ struct ContentView: View {
     @State private var toast: LumenToast?
 
     @State private var airplane = false
+
+    @State private var pianoNote = "Play the keys"
+    @State private var eqBands = [
+        LumenEQBand(.lowCut, frequency: 40, q: 0.7),
+        LumenEQBand(frequency: 250, gain: -4, q: 1.2),
+        LumenEQBand(frequency: 2500, gain: 5, q: 0.8),
+        LumenEQBand(.highShelf, frequency: 10_000, gain: 3, q: 0.7),
+    ]
+    @State private var beatPattern = ContentView.seedPattern
+    @State private var sequencerPlaying = true
+    @State private var fretNote = "Tap or strum the strings"
+    @State private var strum: Set<Int> = []
     @State private var presetRow = 1
     @State private var listMessage = "Tap a row"
     @State private var inbox = ContentView.inboxSeed
@@ -265,6 +277,10 @@ struct ContentView: View {
                 page { listTab }
                     .tabItem { Label("List", systemImage: "list.bullet.rectangle") }
                     .tag(Tab.list)
+
+                page { instrumentsTab }
+                    .tabItem { Label("Instruments", systemImage: "pianokeys") }
+                    .tag(Tab.instruments)
 
                 page { stressTab }
                     .tabItem { Label("Stress", systemImage: "square.grid.3x3") }
@@ -1184,6 +1200,66 @@ struct ContentView: View {
             }
             .frame(maxWidth: 440 * max(scale, 1))
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: Instruments
+
+    private static let seedPattern: [[LumenStep]] = [
+        "1000100010001010", "0000100000001000", "1010101010111010", "0010000100100001",
+    ].map { row in row.enumerated().map { index, c in LumenStep(c == "1", velocity: index % 4 == 0 ? 1 : 0.6) } }
+
+    private static func noteName(_ note: Int) -> String {
+        let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+        return names[note % 12] + "\(note / 12 - 1)"
+    }
+
+    private var instrumentsTab: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let _ = signal.update(time: t)
+            ScrollView {
+                VStack(spacing: 24) {
+                    VStack(spacing: 6) {
+                        LumenPiano(lowestNote: 48, keyCount: 25, scale: [0, 2, 4, 5, 7, 9, 11], root: 0,
+                                   onNoteOn: { note, velocity in
+                                       pianoNote = "\(Self.noteName(note)), velocity \(Int(velocity * 127))"
+                                   })
+                            .frame(width: 420 * scale, height: 130 * scale)
+                        caption("Piano, C major marked", pianoNote)
+                    }
+
+                    VStack(spacing: 6) {
+                        LumenEQ(bands: $eqBands, source: signal.spectrum)
+                            .frame(width: 420 * scale, height: 190 * scale)
+                        caption("Parametric EQ", "Drag nodes · scroll or pinch for Q · double-tap resets gain")
+                    }
+
+                    VStack(spacing: 6) {
+                        Toggle("Play", isOn: $sequencerPlaying)
+                            .fixedSize()
+                        LumenSequencer(pattern: $beatPattern, rows: ["Kick", "Snare", "Hat", "Perc"],
+                                       playhead: sequencerPlaying ? (t * 8).truncatingRemainder(dividingBy: 16) : nil)
+                            .frame(width: 420 * scale, height: 150 * scale)
+                        caption("Step sequencer, 120 BPM", "Tap · drag to paint · drag up or down on a step for velocity")
+                    }
+
+                    VStack(spacing: 6) {
+                        LumenFretboard(scale: [9, 0, 2, 4, 7], root: 9, playing: strum) { string, fret, note in
+                            fretNote = "\(Self.noteName(note)), string \(string + 1), fret \(fret)"
+                        }
+                        .frame(width: 460 * scale, height: 140 * scale)
+                        HStack(spacing: 12) {
+                            Button("Strum Am") {
+                                strum = [45, 52, 57, 60, 64]
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { strum = [] }
+                            }
+                            caption("Fretboard, A minor pentatonic", fretNote)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 
