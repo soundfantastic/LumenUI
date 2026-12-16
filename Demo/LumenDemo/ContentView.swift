@@ -10,13 +10,21 @@ struct ContentView: View {
     @State private var octave = 0.0
     @State private var level = 5.0
 
+    @State private var volume = 0.8
+    @State private var bands = 3.0
+    @State private var faders = [0.75, 0.5, 0.9]
+
     @State private var size: Double = 96
     @State private var enabled = true
     @State private var isEditing = false
     @State private var showGrid = false
     @State private var gridValues = Array(repeating: 0.5, count: 24)
+    @State private var gridFaders = (0..<12).map { Double($0) / 11 }
+    @State private var gridSliders = [0.2, 0.4, 0.6, 0.8]
 
     private let gridStyles: [LumenStyle] = [.default, .ember, .neon]
+
+    private var scale: CGFloat { size / 96 }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -37,6 +45,34 @@ struct ContentView: View {
             }
             .disabled(!enabled)
 
+            HStack(alignment: .center, spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("VOLUME  \(String(format: "%.2f", volume))")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    LumenSlider("Volume", value: $volume, defaultValue: 0.8,
+                                thickness: 32 * scale) { isEditing = $0 }
+
+                    Text("BANDS  \(Int(bands))")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    LumenSlider("Bands", value: $bands, in: 1...5, defaultValue: 3, steps: 5,
+                                thickness: 32 * scale) { isEditing = $0 }
+                        .lumenStyle(.ember)
+                }
+                .frame(maxWidth: 260 * scale)
+
+                HStack(spacing: 10) {
+                    ForEach(faders.indices, id: \.self) { index in
+                        LumenSlider("Fader \(index + 1)", value: $faders[index], defaultValue: 0.75,
+                                    axis: .vertical, thickness: 28 * scale) { isEditing = $0 }
+                            .frame(height: 120 * scale)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+            }
+            .disabled(!enabled)
+
             VStack(alignment: .leading, spacing: 12) {
                 Toggle("Enabled", isOn: $enabled)
 
@@ -48,7 +84,7 @@ struct ContentView: View {
                         .frame(width: 56, alignment: .trailing)
                 }
 
-                Toggle("Stress grid (24 knobs)", isOn: $showGrid)
+                Toggle("Stress grid (24 knobs, 16 sliders)", isOn: $showGrid)
 
                 Text(isEditing ? "Editing…" : "Idle")
                     .font(.caption)
@@ -65,6 +101,24 @@ struct ContentView: View {
                             .lumenStyle(gridStyles[index % gridStyles.count])
                     }
                 }
+
+                HStack(spacing: 4) {
+                    ForEach(gridFaders.indices, id: \.self) { index in
+                        LumenSlider("Grid fader \(index + 1)", value: $gridFaders[index], defaultValue: 0.5,
+                                    axis: .vertical, thickness: 22)
+                            .frame(height: 90)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+
+                VStack(spacing: 4) {
+                    ForEach(gridSliders.indices, id: \.self) { index in
+                        LumenSlider("Grid slider \(index + 1)", value: $gridSliders[index], defaultValue: 0.5,
+                                    steps: index.isMultiple(of: 2) ? nil : 9, thickness: 24)
+                            .lumenStyle(gridStyles[index % gridStyles.count])
+                    }
+                }
+                .frame(width: 314)
             }
 
             Spacer(minLength: 0)

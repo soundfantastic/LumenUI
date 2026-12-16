@@ -7,25 +7,35 @@ public struct LumenStyle: Equatable, Sendable {
     public var track: SIMD4<Float>
     public var body: SIMD4<Float>
     public var knobFragment: String
+    public var sliderFragment: String
+    public var verticalSliderFragment: String
 
     public init(accent: SIMD4<Float>,
                 track: SIMD4<Float>,
                 body: SIMD4<Float>,
-                knobFragment: String = "lumen_knob_fragment") {
+                knobFragment: String = "lumen_knob_fragment",
+                sliderFragment: String = "lumen_slider_fragment",
+                verticalSliderFragment: String = "lumen_slider_vertical_fragment") {
         self.accent = accent
         self.track = track
         self.body = body
         self.knobFragment = knobFragment
+        self.sliderFragment = sliderFragment
+        self.verticalSliderFragment = verticalSliderFragment
     }
 
     public init(accent: Color,
                 track: Color,
                 body: Color,
-                knobFragment: String = "lumen_knob_fragment") {
+                knobFragment: String = "lumen_knob_fragment",
+                sliderFragment: String = "lumen_slider_fragment",
+                verticalSliderFragment: String = "lumen_slider_vertical_fragment") {
         self.init(accent: Self.rgba(accent),
                   track: Self.rgba(track),
                   body: Self.rgba(body),
-                  knobFragment: knobFragment)
+                  knobFragment: knobFragment,
+                  sliderFragment: sliderFragment,
+                  verticalSliderFragment: verticalSliderFragment)
     }
 
     static func rgba(_ color: Color) -> SIMD4<Float> {
