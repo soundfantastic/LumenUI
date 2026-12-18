@@ -1,7 +1,32 @@
+# macOS
 .DS_Store
+
+# Swift Package Manager
 /.build
 /.swiftpm
 /Packages
+# A library doesn't pin its dependencies' versions; the app that uses it does.
+/Package.resolved
+
+# Xcode
 xcuserdata/
+*.xcuserstate
 DerivedData/
+*.xcresult
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Output of scripts/ci.sh (DerivedData and test result bundles)
 /build/
+
+# DocC output from command-line builds
+*.doccarchive
+/.docc-build/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
