@@ -16,7 +16,8 @@ using namespace metal;
     float3 trackRGB = u.bodyColor.rgb * (bodyLuma > 0.5 ? 0.9 : 1.35) + 0.02; \
     float3 accent = u.accentColor.rgb; \
     float2 tc = s.track.xy + s.track.zw * 0.5; \
-    float2 th = s.track.zw * 0.5;
+    float2 th = s.track.zw * 0.5; \
+    (void)trackRGB; (void)accent; (void)tc; (void)th;
 
 static inline float4 lu_vs_labels(float4 col, constant LUControlUniforms &u, constant LUVariantSliderInfo &s,
                                   float2 p, texture2d<float> labels, texture2d<float> value, float dim) {

@@ -67,10 +67,10 @@ public final class LumenCurveEditorView: LumenControlView {
 
     public override var fragmentFunctionName: String { style.curveEditorFragment }
 
-    static let maxCurves = Int(LU_CURVE_MAX)
-    static let maxPoints = Int(LU_CURVE_POINTS)
-    static let maxMarks = Int(LU_CURVE_MARKS)
-    static let maxStems = Int(LU_CURVE_STEMS)
+    nonisolated static let maxCurves = Int(LU_CURVE_MAX)
+    nonisolated static let maxPoints = Int(LU_CURVE_POINTS)
+    nonisolated static let maxMarks = Int(LU_CURVE_MARKS)
+    nonisolated static let maxStems = Int(LU_CURVE_STEMS)
     static let maxEditablePoints = 16
     static let maxPenAnchors = 12
 
