@@ -1,4 +1,5 @@
 import SwiftUI
+import LumenUI
 
 /// Sections of the demo, shown as groups in the sidebar.
 enum DemoGroup: String, CaseIterable, Identifiable {
@@ -485,10 +486,10 @@ struct DemoPageHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // On a phone the button drops its text to leave room for the title.
+            // On a phone the button gets a shorter title to leave room for the page's.
             ViewThatFits(in: .horizontal) {
-                titleRow { codeButton }
-                titleRow { codeButton.labelStyle(.iconOnly) }
+                titleRow { codeButton(showsCode ? "Hide code" : "Show code", width: 104) }
+                titleRow { codeButton(showsCode ? "Hide" : "Code", width: 60) }
             }
             Text(page.subtitle)
                 .font(.callout)
@@ -515,19 +516,17 @@ struct DemoPageHeader: View {
                 .background(Circle().fill(Color.accentColor.opacity(0.15)))
             Text(page.title)
                 .font(.title.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Spacer(minLength: 12)
             trailing()
         }
     }
 
-    private var codeButton: some View {
-        Button {
+    private func codeButton(_ title: String, width: CGFloat) -> some View {
+        DemoButton(title, width: width) {
             withAnimation(.snappy) { showsCode.toggle() }
-        } label: {
-            Label(showsCode ? "Hide code" : "Show code",
-                  systemImage: "chevron.left.forwardslash.chevron.right")
         }
-        .buttonStyle(.bordered)
     }
 }
 
@@ -608,6 +607,51 @@ struct DemoFeature: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A Lumen switch with its name next to it, for the settings of a page.
+struct DemoToggle: View {
+    private let title: String
+    @Binding private var isOn: Bool
+    private let fillsWidth: Bool
+
+    init(_ title: String, isOn: Binding<Bool>, fillsWidth: Bool = false) {
+        self.title = title
+        self._isOn = isOn
+        self.fillsWidth = fillsWidth
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .fixedSize()
+                .accessibilityHidden(true)
+            if fillsWidth { Spacer(minLength: 0) }
+            LumenToggle(title, isOn: $isOn)
+                .frame(width: 54, height: 30)
+        }
+    }
+}
+
+/// A small grey Lumen button, for the settings of a page.
+struct DemoButton: View {
+    private let title: String
+    private let width: CGFloat
+    private let action: () -> Void
+
+    private static let style = LumenStyle.default.accent(Color(red: 0.30, green: 0.33, blue: 0.40))
+
+    init(_ title: String, width: CGFloat = 88, action: @escaping () -> Void) {
+        self.title = title
+        self.width = width
+        self.action = action
+    }
+
+    var body: some View {
+        LumenButton(title, action: action)
+            .frame(width: width, height: 36)
+            .lumenStyle(Self.style)
     }
 }
 

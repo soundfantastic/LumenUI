@@ -253,11 +253,7 @@ struct ContentView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showsDisplaySettings.toggle()
-                    } label: {
-                        Label("Display", systemImage: "slider.horizontal.below.rectangle")
-                    }
+                    DemoButton("Display") { showsDisplaySettings.toggle() }
                     .help("Size, enabled state and light mode")
                     .popover(isPresented: $showsDisplaySettings) {
                         displaySettings
@@ -406,8 +402,8 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Display")
                 .font(.headline)
-            Toggle("Enabled", isOn: $enabled)
-            Toggle("Light mode", isOn: $lightMode)
+            DemoToggle("Enabled", isOn: $enabled, fillsWidth: true)
+            DemoToggle("Light mode", isOn: $lightMode, fillsWidth: true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Size")
@@ -416,7 +412,7 @@ struct ContentView: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                Slider(value: $size, in: 40...200)
+                LumenSlider("Size", value: $size, in: 40...200, defaultValue: 96, thickness: 28)
             }
             Text(isEditing ? "A control is being edited" : "Controls idle")
                 .font(.caption)
@@ -597,8 +593,7 @@ struct ContentView: View {
             let t = context.date.timeIntervalSinceReferenceDate
 
             VStack(spacing: 22) {
-                Toggle("Play note", isOn: $playNote)
-                    .fixedSize()
+                DemoToggle("Play note", isOn: $playNote)
 
                 VStack(spacing: 8) {
                     LumenEnvelopeEditor("Amp", envelope: $ampEnvelope,
@@ -649,8 +644,7 @@ struct ContentView: View {
             let _ = scopeRunning ? signal.update(time: context.date.timeIntervalSinceReferenceDate) : ()
 
             VStack(spacing: 18) {
-                Toggle("Running", isOn: $scopeRunning)
-                    .fixedSize()
+                DemoToggle("Running", isOn: $scopeRunning)
 
                 VStack(spacing: 8) {
                     LumenScope("Spectrum bars", source: signal.spectrum, isLive: scopeRunning)
@@ -684,8 +678,7 @@ struct ContentView: View {
 
             VStack(spacing: 22) {
                 HStack(spacing: 16) {
-                    Toggle("Running", isOn: $metersRunning)
-                        .fixedSize()
+                    DemoToggle("Running", isOn: $metersRunning)
                     Text("Tap a meter to clear its clip light")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -732,8 +725,7 @@ struct ContentView: View {
             let t = context.date.timeIntervalSinceReferenceDate
 
             VStack(spacing: 26) {
-                Toggle("Running", isOn: $progressRunning)
-                    .fixedSize()
+                DemoToggle("Running", isOn: $progressRunning)
 
                 DemoFlow(alignment: .top, spacing: 32) {
                     VStack(spacing: 10) {
@@ -758,9 +750,11 @@ struct ContentView: View {
                 DemoFlow(spacing: 12) {
                     LumenSlider("Manual progress", value: $manualProgress, thickness: 24 * scale) { isEditing = $0 }
                         .fitted(width: 200 * scale)
-                    Button("0%") { manualProgress = 0 }
-                    Button("50%") { manualProgress = 0.5 }
-                    Button("100%") { manualProgress = 1 }
+                    HStack(spacing: 8) {
+                        DemoButton("0%", width: 58) { manualProgress = 0 }
+                        DemoButton("50%", width: 58) { manualProgress = 0.5 }
+                        DemoButton("100%", width: 58) { manualProgress = 1 }
+                    }
                 }
 
                 DemoFlow(spacing: 18) {
@@ -1088,8 +1082,8 @@ struct ContentView: View {
                 LumenSegmentedPicker("Range", selection: $timeRange, titles: ranges)
                     .fitted(width: 280 * scale, height: 40 * scale)
                 HStack(spacing: 10) {
-                    Button("Previous") { timeRange = (timeRange + ranges.count - 1) % ranges.count }
-                    Button("Next") { timeRange = (timeRange + 1) % ranges.count }
+                    DemoButton("Previous") { timeRange = (timeRange + ranges.count - 1) % ranges.count }
+                    DemoButton("Next") { timeRange = (timeRange + 1) % ranges.count }
                 }
                 caption("Range", ranges[timeRange])
             }
@@ -1218,11 +1212,12 @@ struct ContentView: View {
                 .fitted(width: 260 * scale)
 
             DemoFlow(spacing: 12) {
-                Button("10%") { orbLevel = 0.1 }
-                Button("50%") { orbLevel = 0.5 }
-                Button("90%") { orbLevel = 0.9 }
-                Toggle("Tilt with device", isOn: $tiltOn)
-                    .fixedSize()
+                HStack(spacing: 8) {
+                    DemoButton("10%", width: 58) { orbLevel = 0.1 }
+                    DemoButton("50%", width: 58) { orbLevel = 0.5 }
+                    DemoButton("90%", width: 58) { orbLevel = 0.9 }
+                }
+                DemoToggle("Tilt with device", isOn: $tiltOn)
             }
         }
     }
@@ -1284,8 +1279,8 @@ struct ContentView: View {
                     .lumenStyle(Self.coralTabs)
                 caption("Icons only", modeTabs[modeTab].title)
                 HStack(spacing: 10) {
-                    Button("Previous") { modeTab = (modeTab + modeTabs.count - 1) % modeTabs.count }
-                    Button("Next") { modeTab = (modeTab + 1) % modeTabs.count }
+                    DemoButton("Previous") { modeTab = (modeTab + modeTabs.count - 1) % modeTabs.count }
+                    DemoButton("Next") { modeTab = (modeTab + 1) % modeTabs.count }
                 }
             }
         }
@@ -1538,7 +1533,7 @@ struct ContentView: View {
                         }
                     }
                     if inbox.count < Self.inboxSeed.count {
-                        Button("Refill inbox") { withAnimation { inbox = Self.inboxSeed } }
+                        DemoButton("Refill inbox", width: 116) { withAnimation { inbox = Self.inboxSeed } }
                             .padding(.leading, 16)
                     }
                 }
@@ -1581,8 +1576,7 @@ struct ContentView: View {
                     }
 
                     VStack(spacing: 6) {
-                        Toggle("Play", isOn: $sequencerPlaying)
-                            .fixedSize()
+                        DemoToggle("Play", isOn: $sequencerPlaying)
                         LumenSequencer(pattern: $beatPattern, rows: ["Kick", "Snare", "Hat", "Perc"],
                                        playhead: sequencerPlaying ? (t * 8).truncatingRemainder(dividingBy: 16) : nil)
                             .fitted(width: 420 * scale, height: 150 * scale)
@@ -1595,7 +1589,7 @@ struct ContentView: View {
                         }
                         .fitted(width: 460 * scale, height: 140 * scale)
                         HStack(spacing: 12) {
-                            Button("Strum Am") {
+                            DemoButton("Strum Am", width: 100) {
                                 strum = [45, 52, 57, 60, 64]
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { strum = [] }
                             }
@@ -1663,16 +1657,14 @@ struct ContentView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     VStack(spacing: 6) {
-                        Toggle("Signal", isOn: $tunerRunning)
-                            .fixedSize()
+                        DemoToggle("Signal", isOn: $tunerRunning)
                         LumenTuner(frequency: tunerFrequency(t), targets: LumenTuner.guitar)
                             .fitted(width: 360 * scale, height: 160 * scale)
                         caption("Strobe tuner, guitar strings", "Stripes drift left when flat, right when sharp, and stop in tune")
                     }
 
                     VStack(spacing: 6) {
-                        Toggle("Pattern", isOn: $padsDemo)
-                            .fixedSize()
+                        DemoToggle("Pattern", isOn: $padsDemo)
                         LumenPadGrid(columns: 4, rows: 4, titles: Self.padTitles, empty: [11], playing: [14],
                                      flash: padsDemo ? LumenPadFlash(pad: [0, 3, 1, 3, 0, 3, 1, 7][step % 8],
                                                                      velocity: step % 2 == 0 ? 1 : 0.6, id: step) : nil,
@@ -1684,8 +1676,7 @@ struct ContentView: View {
                     }
 
                     VStack(spacing: 6) {
-                        Toggle("Loop selection", isOn: $waveLooping)
-                            .fixedSize()
+                        DemoToggle("Loop selection", isOn: $waveLooping)
                         LumenWaveformEditor(samples: Self.waveSamples, selection: $waveSelection, isLooping: waveLooping,
                                             playhead: wavePlayhead(t)) { sample in
                             waveSeek = (sample, t)
@@ -1741,8 +1732,7 @@ struct ContentView: View {
 
             VStack(spacing: 14) {
                 HStack(spacing: 16) {
-                    Toggle("Animate all", isOn: $animateStress)
-                        .fixedSize()
+                    DemoToggle("Animate all", isOn: $animateStress)
                     Text(animateStress ? "\(Int(rate.rounded())) fps" : "Paused")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)

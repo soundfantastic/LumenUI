@@ -54,8 +54,14 @@ final class StylesViewController: UIViewController {
 
         let forceDarkLabel = UILabel()
         forceDarkLabel.text = "Force dark"
-        let forceDark = UISwitch()
-        forceDark.addTarget(self, action: #selector(forceDarkChanged(_:)), for: .valueChanged)
+        let forceDark = LumenSwitchView()
+        forceDark.label = "Force dark"
+        forceDark.onChange = { [weak self] isOn in
+            self?.overrideUserInterfaceStyle = isOn ? .dark : .unspecified
+        }
+        forceDark.translatesAutoresizingMaskIntoConstraints = false
+        forceDark.widthAnchor.constraint(equalToConstant: 58).isActive = true
+        forceDark.heightAnchor.constraint(equalToConstant: 32).isActive = true
 
         let row = UIStackView(arrangedSubviews: [forceDarkLabel, forceDark])
         row.axis = .horizontal
@@ -113,9 +119,5 @@ final class StylesViewController: UIViewController {
                 control.usesAutomaticStyle = true
             }
         }
-    }
-
-    @objc private func forceDarkChanged(_ sender: UISwitch) {
-        overrideUserInterfaceStyle = sender.isOn ? .dark : .unspecified
     }
 }
