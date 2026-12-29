@@ -22,7 +22,7 @@ view.addSubview(knob)
 
 Every ``LumenControlView`` has:
 
-- `style`: a ``LumenStyle``. Platform views don't read the SwiftUI environment, so set it yourself; the default is ``LumenStyle/default``. Until you set it, the control follows the light or dark appearance of its window: that is what `usesAutomaticStyle` means.
+- `style`: a ``LumenStyle``. Until you set it, the control follows the light or dark appearance of its window (`usesAutomaticStyle`). Platform views don't read `.lumenStyle(_:)` from the SwiftUI environment, so set `style` on each view that needs a different look.
 - `isEnabled`: dims the control and ignores input.
 - `reduceMotion`: turns off decorative motion, and stays manual — a platform view does not read the system setting itself. Read `UIAccessibility.isReduceMotionEnabled` (or `NSWorkspace.shared.accessibilityDisplayShouldReduceMotion` on macOS) and pass it on, now and when it changes:
 

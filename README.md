@@ -8,6 +8,7 @@ Each control is drawn by a fragment shader using signed distance fields: shapes,
 
 <sub>Every control above is a real render from the test suite.</sub>
 
+- [Examples](#examples)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -24,6 +25,17 @@ Each control is drawn by a fragment shader using signed distance fields: shapes,
 - [Documentation](#documentation)
 - [License](#license)
 
+## Examples
+
+The repository contains two apps that show how to use the controls:
+
+| App | For | What it shows |
+|---|---|---|
+| [LumenDemo](Demo/LumenDemo) | SwiftUI, iOS and macOS | Every control, live, with the code that makes it |
+| [LumenUIKitDemo](Demo/LumenUIKitDemo/Sources) | UIKit, iOS | Eight small screens to copy: knobs, mixer, settings list, form, scope, styles, menus, many controls |
+
+Open `Demo/LumenDemos.xcworkspace` and choose the app in Xcode's scheme menu. To run on a device, select your own team under Signing & Capabilities.
+
 ## Requirements
 
 | | Minimum |
@@ -38,21 +50,21 @@ Each control is drawn by a fragment shader using signed distance fields: shapes,
 
 LumenUI is distributed with Swift Package Manager.
 
-**Xcode:** File > Add Package Dependencies…, enter the repository URL and choose "Up to Next Major Version" from `0.1.0`:
+**Xcode:** File > Add Package Dependencies…, enter the repository URL and choose "Up to Next Major Version" from `0.2.0`:
 
 ```
-https://gitlab.com/polytonic/lumenui.git
+https://github.com/soundfantastic/LumenUI.git
 ```
 
 **Package.swift:**
 
 ```swift
 dependencies: [
-    .package(url: "https://gitlab.com/polytonic/lumenui.git", from: "0.1.0")
+    .package(url: "https://github.com/soundfantastic/LumenUI.git", from: "0.2.0")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
-        .product(name: "LumenUI", package: "lumenui")
+        .product(name: "LumenUI", package: "LumenUI")
     ])
 ]
 ```
@@ -317,7 +329,7 @@ Sources/
 └── LumenUI/
     ├── Core/
     │   ├── LumenRenderer          device, queue, shader libraries, render and compute pipeline caches
-    │   ├── LumenFrameScheduler    one display link, on-demand rendering, one command buffer per frame
+    │   ├── LumenFrameScheduler    one display link per screen, on-demand rendering, one command buffer per frame
     │   ├── LumenMetalView         CAMetalLayer-backed UIView / NSView base class
     │   ├── LumenControlView       style, enabled, animated pressed and hover
     │   ├── LumenGlyphs            Core Text shaping → GPU distance-field glyph atlas → text masks
@@ -334,7 +346,7 @@ Sources/
     └── LumenUI.docc/              DocC documentation
 ```
 
-- A view renders only when its state changes or an animation is running; the display link pauses when nothing moves. All views that need a frame are encoded into one command buffer.
+- A view renders only when its state changes or an animation is running; the display link pauses when nothing moves. All views on a screen that need a frame are encoded into one command buffer.
 - Labels are drawn from a shared glyph distance-field atlas that a compute kernel fills from Core Text outlines. Vectorscope persistence and waveform column summaries are compute kernels too.
 - Accessibility lives in the platform views, so UIKit and AppKit users get it as well.
 
@@ -360,15 +372,13 @@ Sources/
 - **Snapshots:** each render is compared with a reference PNG in `Tests/LumenUITests/__Snapshots__/<platform>-<GPU>/`. See the README in that folder for re-recording.
 - **Documentation examples:** `DocumentationExamples.swift` holds the code shown in this README and in the DocC articles, so an API change that breaks an example breaks the build.
 
-GPU tests skip themselves on machines without Metal. `.gitlab-ci.yml` runs the tests on macOS and the iOS Simulator, builds the demo app and runs the performance tests on the default branch. It needs a macOS runner; see the comments in the file.
+GPU tests skip themselves on machines without Metal. The GitHub workflow in `.github/workflows/ci.yml` runs the tests on macOS and the iOS Simulator and builds both demo apps. It leaves out the snapshot comparisons, because its machines have a different GPU from the reference images.
 
 ## Demo apps
 
-`Demo/LumenDemo` is a multiplatform SwiftUI app (iOS and macOS) that uses the package from this folder. A sidebar lists every control by group; each page shows the controls live, with the code that makes them. The Display button in the toolbar sets enabled state, light mode and control size for every page. The Performance page animates a grid of controls with a live frame-rate readout.
+`Demo/LumenDemo` is a multiplatform SwiftUI app (iOS and macOS) that uses the package from this folder. A sidebar lists every control by group; each page shows the controls live, with the code that makes them. The Display button in the toolbar sets enabled state, light mode and control size for every page. The Stress test page animates a grid of controls with a live frame-rate readout.
 
 [Demo/LumenUIKitDemo](Demo/LumenUIKitDemo) is a UIKit app (bundle identifier `art.polytonic.LumenUIKitDemo`) with eight small view controllers to copy. Pass the launch argument `--page ID` to open one directly: `knobs`, `mixer`, `settings`, `form`, `scope`, `styles`, `menus`, `performance`.
-
-To run either app on a device, select your own team under Signing & Capabilities.
 
 ## Documentation
 

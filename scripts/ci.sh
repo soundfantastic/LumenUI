@@ -1,13 +1,15 @@
 #!/bin/bash
-# Builds and tests LumenUI. Used by .gitlab-ci.yml; also runs locally:
+# Builds and tests LumenUI. Used by .github/workflows/ci.yml; also runs locally:
 #
 #   scripts/ci.sh test-macos     unit, shader and render tests on macOS
 #   scripts/ci.sh test-ios       the same on the newest available iPhone simulator
 #   scripts/ci.sh perf           performance tests on macOS, Release build
-#   scripts/ci.sh demo           builds the demo app for iOS and macOS
+#   scripts/ci.sh demo           builds both demo apps
 #   scripts/ci.sh all            everything above
 #
 # Result bundles go to build/results/ (open them in Xcode).
+# SKIP_SNAPSHOTS=1 leaves out the comparisons with the reference images, which
+# belong to one GPU and one system version.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -48,6 +50,9 @@ run_tests() {
     shift 2
     local bundle="$RESULTS/$name.xcresult"
     rm -rf "$bundle"
+    if [ "${SKIP_SNAPSHOTS:-0}" = 1 ]; then
+        set -- "$@" -skip-testing:LumenUITests/RenderTests/testSnapshots
+    fi
     echo "▶︎ $name ($destination)"
     xcodebuild test \
         -scheme "$(package_scheme)" \

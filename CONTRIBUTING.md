@@ -20,7 +20,8 @@ run only via `scripts/ci.sh perf`.
 ## Running the demos
 
 Both demos live under `Demo/`: the SwiftUI demo `Demo/LumenDemo` and the UIKit
-demo `Demo/LumenUIKitDemo`.
+demo `Demo/LumenUIKitDemo`. Open `Demo/LumenDemos.xcworkspace` to have both at
+once; Xcode can't load the package in two separate project windows.
 
 ```sh
 scripts/ci.sh demo   # builds both for the iOS Simulator; the SwiftUI demo also for macOS
@@ -46,9 +47,9 @@ must look and move exactly as before.
   the style of the file.
 - No third-party code.
 
-## Issues and merge requests
+## Issues and pull requests
 
-Open issues and merge requests on GitLab, in the project's GitLab repository.
+Open issues and pull requests on [GitHub](https://github.com/soundfantastic/LumenUI).
 
 ## License
 

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ${{ matrix.task }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [test-macos, test-ios, demo]
+    env:
+      # The reference images belong to another GPU than the one of these machines.
+      SKIP_SNAPSHOTS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      # Xcode 26 and later download the Metal compiler separately.
+      - name: Metal toolchain
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - run: scripts/ci.sh ${{ matrix.task }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: results-${{ matrix.task }}
+          path: build/results/
+          if-no-files-found: ignore

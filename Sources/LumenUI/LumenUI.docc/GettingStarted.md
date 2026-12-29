@@ -8,21 +8,21 @@ LumenUI is a Swift package. It needs iOS 17 or macOS 14, and Xcode 16 or later t
 
 ### Add the package
 
-In Xcode, choose File > Add Package Dependencies…, enter the repository URL and choose "Up to Next Major Version" from `0.1.0`:
+In Xcode, choose File > Add Package Dependencies…, enter the repository URL and choose "Up to Next Major Version" from `0.2.0`:
 
 ```
-https://gitlab.com/polytonic/lumenui.git
+https://github.com/soundfantastic/LumenUI.git
 ```
 
 Or add it to a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://gitlab.com/polytonic/lumenui.git", from: "0.1.0")
+    .package(url: "https://github.com/soundfantastic/LumenUI.git", from: "0.2.0")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
-        .product(name: "LumenUI", package: "lumenui")
+        .product(name: "LumenUI", package: "LumenUI")
     ])
 ]
 ```

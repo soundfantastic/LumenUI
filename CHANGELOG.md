@@ -4,12 +4,16 @@ All notable changes to LumenUI are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - The UIKit example app, `Demo/LumenUIKitDemo`.
 - `usesAutomaticStyle` on the platform views.
 - `LumenMeterSource.push(channelData:channelCount:frameCount:)`.
 - `LumenScopeSource(capacity:)` for blocks larger than the default.
+- `Demo/LumenDemos.xcworkspace`, which opens both demo apps together.
+- Pictures of every group of controls in the README.
 
 ### Changed
 
@@ -17,6 +21,7 @@ All notable changes to LumenUI are listed here. The format follows [Keep a Chang
 - Pointer pushes skip a block instead of waiting for it, and return `Bool`.
 - Hidden and idle controls are not drawn.
 - The segmented control has a light track in light styles.
+- The demo apps use Lumen controls for their own settings too.
 
 ### Fixed
 
@@ -26,10 +31,11 @@ All notable changes to LumenUI are listed here. The format follows [Keep a Chang
 - Disabling a knob, slider or slide-to-confirm control in the middle of a drag now ends the drag cleanly, and a cancelled slide never confirms.
 - Meters no longer miss short peaks and clips between two frames.
 - The EQ spectrum follows a new frequency range without new audio.
+- The SwiftUI demo no longer crashes on iPhone when opening a page, and its pages fit the screen.
 
 ## [0.1.0] - 2026-12-18
 
-First public release.
+First version.
 
 ### Added
 
@@ -47,5 +53,6 @@ First public release.
 - Tests: value, shader-layout, rendering and per-GPU snapshot tests, performance tests, compiled documentation examples, and `scripts/ci.sh` with a GitLab CI configuration.
 - DocC documentation, a multiplatform demo app, and this changelog.
 
-[Unreleased]: https://gitlab.com/polytonic/lumenui/-/compare/0.1.0...main
-[0.1.0]: https://gitlab.com/polytonic/lumenui/-/tags/0.1.0
+[Unreleased]: https://github.com/soundfantastic/LumenUI/compare/0.2.0...main
+[0.2.0]: https://github.com/soundfantastic/LumenUI/compare/0.1.0...0.2.0
+[0.1.0]: https://github.com/soundfantastic/LumenUI/releases/tag/0.1.0
