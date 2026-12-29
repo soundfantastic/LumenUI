@@ -1,0 +1,372 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01BEB8600C8CA0365D609539 /* ReduceMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC8ADA92FCE63E1D4FD54FE /* ReduceMotion.swift */; };
+		1CAA2A35ACD4169DAFE4B879 /* SignalGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AC0DC27B83F3A8286506E2 /* SignalGenerator.swift */; };
+		25EE4541073AB293A06EADAC /* ExampleListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9C3A39D1D6BEB3CA79007AA /* ExampleListViewController.swift */; };
+		451CE54557C9F1595BFFFC3A /* FormViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36264646C670911DC8ED5D24 /* FormViewController.swift */; };
+		507C3AA4FFDCCB734AEB2703 /* KnobsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 659617545A8AB2662A923F78 /* KnobsViewController.swift */; };
+		70C3ADEF3D209F17877864C6 /* LumenUI in Frameworks */ = {isa = PBXBuildFile; productRef = EFCF1AD80B273D8B39BF97A6 /* LumenUI */; };
+		76D2ACD2ECA8176E1F313BEE /* StylesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657243A3DC90AFE275846C8E /* StylesViewController.swift */; };
+		7A0A22921C7554FF73A22559 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E5907AE68C85EA4E609BF6 /* SettingsViewController.swift */; };
+		8EC90DD793247A77A561C01E /* ScopeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69556839E493CEE6DB344726 /* ScopeViewController.swift */; };
+		90A830BD75FD6AE23C1342E9 /* MixerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14746D084AF8F1A33751C089 /* MixerViewController.swift */; };
+		B726C0F79AFBFC8479E172F2 /* MenusViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D1DB2A0948FBEDC987D316 /* MenusViewController.swift */; };
+		DA4E6732BE7A7D19B50A0496 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F175406E6E85210CA5EB2980 /* AppDelegate.swift */; };
+		E3939013CAB9F2001D6D9E0B /* PerformanceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BC76EA90E8E57231547CC3 /* PerformanceViewController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		14746D084AF8F1A33751C089 /* MixerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixerViewController.swift; sourceTree = "<group>"; };
+		36264646C670911DC8ED5D24 /* FormViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormViewController.swift; sourceTree = "<group>"; };
+		657243A3DC90AFE275846C8E /* StylesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StylesViewController.swift; sourceTree = "<group>"; };
+		659617545A8AB2662A923F78 /* KnobsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnobsViewController.swift; sourceTree = "<group>"; };
+		69556839E493CEE6DB344726 /* ScopeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeViewController.swift; sourceTree = "<group>"; };
+		94AC0DC27B83F3A8286506E2 /* SignalGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalGenerator.swift; sourceTree = "<group>"; };
+		96E5907AE68C85EA4E609BF6 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
+		ABC8ADA92FCE63E1D4FD54FE /* ReduceMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReduceMotion.swift; sourceTree = "<group>"; };
+		B2BC76EA90E8E57231547CC3 /* PerformanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceViewController.swift; sourceTree = "<group>"; };
+		BE56AF2A51D037B777D36B5F /* LumenUIKitDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LumenUIKitDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C8D1DB2A0948FBEDC987D316 /* MenusViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenusViewController.swift; sourceTree = "<group>"; };
+		C9113C7C822A665007312B65 /* LumenUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LumenUI; path = ../..; sourceTree = SOURCE_ROOT; };
+		E9C3A39D1D6BEB3CA79007AA /* ExampleListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleListViewController.swift; sourceTree = "<group>"; };
+		F175406E6E85210CA5EB2980 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E75349CF0EA447A049C21DC6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70C3ADEF3D209F17877864C6 /* LumenUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2EDFA21D26FDA37066310982 = {
+			isa = PBXGroup;
+			children = (
+				84C4C3652F83AB79AA305CA2 /* Packages */,
+				374F8E26065DDE4486BF2CD8 /* Sources */,
+				440DF28EE562C3D9AB7A42A0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		374F8E26065DDE4486BF2CD8 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F175406E6E85210CA5EB2980 /* AppDelegate.swift */,
+				E9C3A39D1D6BEB3CA79007AA /* ExampleListViewController.swift */,
+				36264646C670911DC8ED5D24 /* FormViewController.swift */,
+				659617545A8AB2662A923F78 /* KnobsViewController.swift */,
+				C8D1DB2A0948FBEDC987D316 /* MenusViewController.swift */,
+				14746D084AF8F1A33751C089 /* MixerViewController.swift */,
+				B2BC76EA90E8E57231547CC3 /* PerformanceViewController.swift */,
+				ABC8ADA92FCE63E1D4FD54FE /* ReduceMotion.swift */,
+				69556839E493CEE6DB344726 /* ScopeViewController.swift */,
+				96E5907AE68C85EA4E609BF6 /* SettingsViewController.swift */,
+				94AC0DC27B83F3A8286506E2 /* SignalGenerator.swift */,
+				657243A3DC90AFE275846C8E /* StylesViewController.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		440DF28EE562C3D9AB7A42A0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BE56AF2A51D037B777D36B5F /* LumenUIKitDemo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		84C4C3652F83AB79AA305CA2 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				C9113C7C822A665007312B65 /* LumenUI */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7AAEE156CC854358ECA14D1F /* LumenUIKitDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 824AFFDFCB4FC9CAE9E4E762 /* Build configuration list for PBXNativeTarget "LumenUIKitDemo" */;
+			buildPhases = (
+				FDEFF8A9B700B233AC038558 /* Sources */,
+				E75349CF0EA447A049C21DC6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LumenUIKitDemo;
+			packageProductDependencies = (
+				EFCF1AD80B273D8B39BF97A6 /* LumenUI */,
+			);
+			productName = LumenUIKitDemo;
+			productReference = BE56AF2A51D037B777D36B5F /* LumenUIKitDemo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		842091EF2897E3E69D0E7001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					7AAEE156CC854358ECA14D1F = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B2F1E1D77D9F2B5DA9D39A2E /* Build configuration list for PBXProject "LumenUIKitDemo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 2EDFA21D26FDA37066310982;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A51FF6A3336AE7A0348158D0 /* XCLocalSwiftPackageReference "../.." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 440DF28EE562C3D9AB7A42A0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7AAEE156CC854358ECA14D1F /* LumenUIKitDemo */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FDEFF8A9B700B233AC038558 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA4E6732BE7A7D19B50A0496 /* AppDelegate.swift in Sources */,
+				25EE4541073AB293A06EADAC /* ExampleListViewController.swift in Sources */,
+				451CE54557C9F1595BFFFC3A /* FormViewController.swift in Sources */,
+				507C3AA4FFDCCB734AEB2703 /* KnobsViewController.swift in Sources */,
+				B726C0F79AFBFC8479E172F2 /* MenusViewController.swift in Sources */,
+				90A830BD75FD6AE23C1342E9 /* MixerViewController.swift in Sources */,
+				E3939013CAB9F2001D6D9E0B /* PerformanceViewController.swift in Sources */,
+				01BEB8600C8CA0365D609539 /* ReduceMotion.swift in Sources */,
+				8EC90DD793247A77A561C01E /* ScopeViewController.swift in Sources */,
+				7A0A22921C7554FF73A22559 /* SettingsViewController.swift in Sources */,
+				1CAA2A35ACD4169DAFE4B879 /* SignalGenerator.swift in Sources */,
+				76D2ACD2ECA8176E1F313BEE /* StylesViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		115EB5FBE49BCDA80067C7CB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		674DDA8CD04F7241DC542A38 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = art.polytonic.LumenUIKitDemo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		70D9C8B0539DBB40A2C84047 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = art.polytonic.LumenUIKitDemo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		CF2A16D025236CAEDFE3D33D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		824AFFDFCB4FC9CAE9E4E762 /* Build configuration list for PBXNativeTarget "LumenUIKitDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				674DDA8CD04F7241DC542A38 /* Debug */,
+				70D9C8B0539DBB40A2C84047 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B2F1E1D77D9F2B5DA9D39A2E /* Build configuration list for PBXProject "LumenUIKitDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF2A16D025236CAEDFE3D33D /* Debug */,
+				115EB5FBE49BCDA80067C7CB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A51FF6A3336AE7A0348158D0 /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		EFCF1AD80B273D8B39BF97A6 /* LumenUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LumenUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 842091EF2897E3E69D0E7001 /* Project object */;
+}

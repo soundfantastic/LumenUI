@@ -19,6 +19,7 @@ public final class LumenKnobView: LumenControlView {
 
     public var range: ClosedRange<Double> = 0...1 {
         didSet {
+            guard range != oldValue else { return }
             value = quantize(value)
             if case .values = labels { rebuildLabels() }
             setNeedsRender()
@@ -68,6 +69,11 @@ public final class LumenKnobView: LumenControlView {
     public var onEditingChanged: ((Bool) -> Void)?
 
     public private(set) var isTracking = false
+
+    public override var isEnabled: Bool {
+        didSet { if !isEnabled { endTracking() } }
+    }
+
     private var dragStartValue: Double = 0
     private var rawValue: Double = 0
 
@@ -336,11 +342,12 @@ public final class LumenKnobView: LumenControlView {
     }
 
     @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
-        guard isEnabled else { return }
         switch gesture.state {
         case .began:
+            guard isEnabled else { return }
             beginTracking()
         case .changed:
+            guard isTracking else { return }
             let dy = -Double(gesture.translation(in: self).y)
             setValueFromUser(dragStartValue + dy / sensitivity * span)
         default:

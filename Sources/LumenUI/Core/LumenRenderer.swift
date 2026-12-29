@@ -13,9 +13,14 @@ public final class LumenRenderer: @unchecked Sendable {
     public let device: MTLDevice
     public let commandQueue: MTLCommandQueue
 
+    private struct PipelineKey: Hashable {
+        let fragment: String
+        let format: MTLPixelFormat
+    }
+
     private var libraries: [MTLLibrary] = []
-    private var pipelines: [String: MTLRenderPipelineState] = [:]
-    private var failedKeys: Set<String> = []
+    private var pipelines: [PipelineKey: MTLRenderPipelineState] = [:]
+    private var failedKeys: Set<PipelineKey> = []
     private let lock = NSLock()
 
     private init() {
@@ -36,10 +41,14 @@ public final class LumenRenderer: @unchecked Sendable {
     /// Adds a library searched before the built-in one (custom styles).
     public func register(library: MTLLibrary) {
         lock.lock()
-        defer { lock.unlock() }
         libraries.insert(library, at: 0)
         pipelines.removeAll()
+        computePipelines.removeAll()
         failedKeys.removeAll()
+        lock.unlock()
+        // The glyph cache takes its own lock and later asks the renderer for
+        // functions, so it is never invalidated while holding this one.
+        LumenGlyphCache.shared.invalidate()
     }
 
     /// Compiles Metal source at runtime and registers it.
@@ -52,16 +61,16 @@ public final class LumenRenderer: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        let key = "\(fragment)|\(pixelFormat.rawValue)"
+        let key = PipelineKey(fragment: fragment, format: pixelFormat)
         if let cached = pipelines[key] {
             return cached
         }
 
         do {
-            guard let vertexFunction = function(named: "lumen_fullscreen_vertex") else {
+            guard let vertexFunction = findFunction("lumen_fullscreen_vertex") else {
                 throw LumenError.functionNotFound("lumen_fullscreen_vertex")
             }
-            guard let fragmentFunction = function(named: fragment) else {
+            guard let fragmentFunction = findFunction(fragment) else {
                 throw LumenError.functionNotFound(fragment)
             }
 
@@ -89,7 +98,7 @@ public final class LumenRenderer: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let cached = computePipelines[kernel] { return cached }
-        guard let function = function(named: kernel) else { throw LumenError.functionNotFound(kernel) }
+        guard let function = findFunction(kernel) else { throw LumenError.functionNotFound(kernel) }
         let state = try device.makeComputePipelineState(function: function)
         computePipelines[kernel] = state
         return state
@@ -103,6 +112,13 @@ public final class LumenRenderer: @unchecked Sendable {
     }
 
     func function(named name: String) -> MTLFunction? {
+        lock.lock()
+        defer { lock.unlock() }
+        return findFunction(name)
+    }
+
+    /// Looks a function up in the registered libraries. Callers must hold `lock`.
+    private func findFunction(_ name: String) -> MTLFunction? {
         for library in libraries {
             if let function = library.makeFunction(name: name) {
                 return function

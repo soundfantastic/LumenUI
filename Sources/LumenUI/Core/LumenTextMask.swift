@@ -26,7 +26,7 @@ final class LumenTextMask {
         didSet {
             if weight != oldValue {
                 text = ""
-                canvasKey = ""
+                canvasKey = nil
                 texture = nil
             }
         }
@@ -52,16 +52,25 @@ final class LumenTextMask {
         SIMD4<Float>(Float(-size.width * 0.5), Float(-size.height * 0.5), Float(size.width), Float(size.height))
     }
 
-    private var canvasKey = ""
+    private struct CanvasKey: Equatable {
+        let texts: [String]
+        let centers: [CGPoint]
+        let canvasSize: CGSize
+        let fontSize: CGFloat
+        let scale: CGFloat
+    }
+
+    private var canvasKey: CanvasKey? = nil
 
     /// Draws several single-line texts into one mask covering a whole canvas
     /// (`canvasSize` points). Each text is centered on its point (points,
     /// origin bottom-left, y up). Use `centeredRect` to place it.
     func update(texts: [String], centers: [CGPoint], canvasSize: CGSize,
                 fontSize newSize: CGFloat, scale newScale: CGFloat) {
-        let key = "\(texts.joined(separator: "\u{1F}"))|\(centers)|\(canvasSize)|\(newSize)|\(newScale)"
-        guard key != canvasKey || texture == nil else { return }
-        canvasKey = key
+        let newKey = CanvasKey(texts: texts, centers: centers, canvasSize: canvasSize,
+                               fontSize: newSize, scale: newScale)
+        guard newKey != canvasKey || texture == nil else { return }
+        canvasKey = newKey
         text = ""
 
         let pixelWidth = Int(ceil(canvasSize.width * newScale))
@@ -94,7 +103,7 @@ final class LumenTextMask {
         text = newText
         fontSize = newSize
         scale = newScale
-        canvasKey = ""
+        canvasKey = nil
 
         guard !newText.isEmpty, newSize > 0, newScale > 0 else {
             texture = nil

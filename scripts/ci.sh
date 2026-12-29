@@ -92,6 +92,15 @@ demo() {
             -quiet \
             CODE_SIGNING_ALLOWED=NO
     done
+    echo "▶︎ UIKit demo (generic/platform=iOS Simulator)"
+    xcodebuild build \
+        -project Demo/LumenUIKitDemo/LumenUIKitDemo.xcodeproj \
+        -scheme LumenUIKitDemo \
+        -destination "generic/platform=iOS Simulator" \
+        -derivedDataPath "$DERIVED" \
+        -skipPackagePluginValidation \
+        -quiet \
+        CODE_SIGNING_ALLOWED=NO
 }
 
 case "${1:-all}" in

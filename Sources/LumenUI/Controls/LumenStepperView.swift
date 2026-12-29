@@ -16,6 +16,7 @@ public final class LumenStepperView: LumenControlView {
 
     public var range: ClosedRange<Double> = 0...10 {
         didSet {
+            guard range != oldValue else { return }
             value = clamp(value)
             setNeedsRender()
             updateAccessibility()
@@ -39,6 +40,7 @@ public final class LumenStepperView: LumenControlView {
     /// Text for a value. Default: as many decimals as `step` has (up to 3).
     public var formatter: ((Double) -> String)? {
         didSet {
+            guard text(for: value, using: oldValue) != text(for: value, using: formatter) else { return }
             setNeedsRender()
             updateAccessibility()
         }
@@ -140,7 +142,7 @@ public final class LumenStepperView: LumenControlView {
         return true
     }
 
-    private func text(for v: Double) -> String {
+    private func text(for v: Double, using formatter: ((Double) -> String)?) -> String {
         if let formatter { return formatter(v) }
         var decimals = 0
         var s = step
@@ -156,7 +158,7 @@ public final class LumenStepperView: LumenControlView {
         let shown = currentMask      // keeps the old value's texture
         currentMask = previousMask
         previousMask = shown
-        previousText = text(for: oldValue)
+        previousText = text(for: oldValue, using: formatter)
         if reduceMotion {
             roll = 1
         } else {
@@ -277,7 +279,7 @@ public final class LumenStepperView: LumenControlView {
 
         let scale = bounds.width > 0 ? metalLayer.drawableSize.width / bounds.width : 1
         let fontSize = min(max(bounds.height * 0.42, 9), 17)
-        currentMask.update(text: text(for: value), fontSize: fontSize, scale: scale)
+        currentMask.update(text: text(for: value, using: formatter), fontSize: fontSize, scale: scale)
         previousMask.update(text: previousText, fontSize: fontSize, scale: scale)
 
         // Ease out with a hint of overshoot.
@@ -323,7 +325,7 @@ public final class LumenStepperView: LumenControlView {
 
     // MARK: Accessibility
 
-    private var accessibilityText: String { text(for: value) }
+    private var accessibilityText: String { text(for: value, using: formatter) }
 
     private func updateAccessibility() {
         #if canImport(UIKit)

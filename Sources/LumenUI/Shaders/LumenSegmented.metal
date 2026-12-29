@@ -21,7 +21,8 @@ fragment float4 lumen_segmented_fragment(LUVertexOut in [[stage_in]],
     // Track
     float dTrack = lu_sdRoundBox(p, hs, hs.y);
     float inside = lu_coverage(dTrack);
-    float3 track = u.bodyColor.rgb * 0.55 + 0.05;
+    float bodyLuma = dot(u.bodyColor.rgb, float3(0.2126, 0.7152, 0.0722));
+    float3 track = bodyLuma > 0.5 ? min(u.bodyColor.rgb * 1.12 + 0.03, 1.0) : u.bodyColor.rgb * 0.55 + 0.05;
     col = lu_over(col, track * mix(0.75, 1.0, dim), inside);
 
     // Hovered segment

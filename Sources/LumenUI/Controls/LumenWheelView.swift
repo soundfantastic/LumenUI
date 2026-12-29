@@ -24,6 +24,7 @@ public final class LumenWheelView: LumenControlView {
 
     public var range: ClosedRange<Double> = 0...1 {
         didSet {
+            guard range != oldValue else { return }
             value = clamp(value)
             setNeedsRender()
         }

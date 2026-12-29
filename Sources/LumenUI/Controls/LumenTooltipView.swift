@@ -21,7 +21,7 @@ public enum LumenTooltip {
     }
 
     /// Shows `text` above `view` (below it when there is no room above).
-    public static func show(_ text: String, from view: LumenPlatformView, style: LumenStyle = .default) {
+    public static func show(_ text: String, from view: LumenPlatformView, style: LumenStyle? = nil) {
         if let current, current.anchor.view === view, current.view.text == text, !current.view.isHiding {
             return
         }
@@ -31,7 +31,7 @@ public enum LumenTooltip {
         let placement = LumenTooltipView.place(text: text, anchor: context.anchor,
                                                hostSize: context.hostSize, safeTop: context.safeTop)
         let tooltip = LumenTooltipView(frame: .zero)
-        tooltip.style = style
+        tooltip.style = LumenOverlay.style(style, for: view)
         tooltip.reduceMotion = LumenOverlay.prefersReducedMotion
         tooltip.text = text
         tooltip.apply(placement)

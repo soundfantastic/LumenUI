@@ -14,10 +14,16 @@ final class LumenIconAtlas {
 
     private(set) var texture: MTLTexture?
     private(set) var cellCount = 0
-    private var key = ""
+
+    private struct Key: Equatable {
+        let symbols: [String]
+        let cellPixels: Int
+    }
+
+    private var key: Key? = nil
 
     func update(symbols: [String], cellSize: CGFloat, scale: CGFloat) {
-        let newKey = "\(symbols.joined(separator: "|"))|\(Int(cellSize * scale))"
+        let newKey = Key(symbols: symbols, cellPixels: Int(cellSize * scale))
         guard newKey != key || texture == nil else { return }
         key = newKey
 

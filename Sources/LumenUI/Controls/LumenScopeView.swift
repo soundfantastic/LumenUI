@@ -28,12 +28,18 @@ public final class LumenScopeView: LumenControlView {
         didSet {
             guard mode != oldValue else { return }
             display = []
+            settingsChanged = true
             setNeedsRender()
         }
     }
 
     public var source: LumenScopeSource? {
-        didSet { setNeedsRender() }
+        didSet {
+            lastVersion = -1
+            latest = nil
+            settingsChanged = true
+            setNeedsRender()
+        }
     }
 
     /// Redraw every frame. Turn off to freeze the display.
@@ -42,15 +48,27 @@ public final class LumenScopeView: LumenControlView {
     }
 
     /// Bands for `.bars` and `.line` (1...256).
-    public var bandCount = 48
+    public var bandCount = 48 {
+        didSet { if bandCount != oldValue { settingsChanged = true; setNeedsRender() } }
+    }
 
-    public var minFrequency: Double = 20
+    public var minFrequency: Double = 20 {
+        didSet { if minFrequency != oldValue { settingsChanged = true; setNeedsRender() } }
+    }
     /// nil = Nyquist.
-    public var maxFrequency: Double?
-    public var minDecibels: Double = -80
-    public var maxDecibels: Double = 0
+    public var maxFrequency: Double? {
+        didSet { if maxFrequency != oldValue { settingsChanged = true; setNeedsRender() } }
+    }
+    public var minDecibels: Double = -80 {
+        didSet { if minDecibels != oldValue { settingsChanged = true; setNeedsRender() } }
+    }
+    public var maxDecibels: Double = 0 {
+        didSet { if maxDecibels != oldValue { settingsChanged = true; setNeedsRender() } }
+    }
 
-    public var showsPeaks = true
+    public var showsPeaks = true {
+        didSet { if showsPeaks != oldValue { setNeedsRender() } }
+    }
 
     /// Rise and fall rates, per second.
     public var attackSpeed: Double = 30
@@ -70,6 +88,11 @@ public final class LumenScopeView: LumenControlView {
     private var waveform: [Float] = []
     private var gridX: [Float] = []
     private var lastTime: CFTimeInterval = 0
+    private var lastVersion = -1
+    private var latest: LumenScopeSource.Snapshot?
+    private var target: [Float] = []
+    private var settingsChanged = true
+    private var waveformWidth: CGFloat = -1
 
     public override var fragmentFunctionName: String { style.scopeFragment }
 
@@ -160,23 +183,38 @@ public final class LumenScopeView: LumenControlView {
 
         let dt = lastTime == 0 ? 1.0 / 60.0 : min(time - lastTime, 0.1)
         lastTime = time
-        let snapshot = source.snapshot()
+
+        if let fresh = source.snapshot(ifNewerThan: lastVersion) {
+            lastVersion = fresh.version
+            latest = fresh
+            settingsChanged = true
+        }
+        let dirty = settingsChanged
+        settingsChanged = false
+        var moved = dirty
 
         if mode == .waveform {
-            updateWaveform(snapshot.waveform)
-        } else {
+            if dirty || waveformWidth != bounds.width {
+                waveformWidth = bounds.width
+                updateWaveform(latest?.waveform ?? [])
+                moved = true
+            }
+        } else if let latest {
             let n = min(max(bandCount, 1), 256)
-            let target = targetLevels(snapshot, count: n)
+            if dirty || target.count != n { target = targetLevels(latest, count: n) }
             if display.count != n {
                 display = target
                 peakValues = target
                 peakAges = [Double](repeating: 0, count: n)
+                moved = true
             }
 
             let attackK = Float(1 - exp(-dt * attackSpeed))
             let releaseK = Float(1 - exp(-dt * releaseSpeed))
             for index in 0..<n {
                 let t = target[index]
+                let oldDisplay = display[index]
+                let oldPeak = peakValues[index]
                 display[index] += (t - display[index]) * (t > display[index] ? attackK : releaseK)
 
                 if display[index] >= peakValues[index] {
@@ -188,8 +226,12 @@ public final class LumenScopeView: LumenControlView {
                         peakValues[index] = max(display[index], peakValues[index] - Float(dt * 0.6))
                     }
                 }
+                if abs(display[index] - oldDisplay) > 1e-5 || abs(peakValues[index] - oldPeak) > 1e-5 {
+                    moved = true
+                }
             }
         }
+        contentUnchanged = !base && !moved
 
         if !isLive { lastTime = 0 }
         return base || isLive

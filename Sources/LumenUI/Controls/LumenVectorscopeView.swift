@@ -151,10 +151,12 @@ public final class LumenVectorscopeView: LumenControlView {
         }
         if !left.isEmpty { lastSignalTime = time }
         // Keep running while a source is attached, or until the trace has faded.
-        let fading = time - lastSignalTime < persistence * 8
-        if source != nil || fading || phosphor == nil {
+        let fading = time - lastSignalTime < persistence * 14
+        let active = !left.isEmpty || fading || phosphor == nil
+        if active && !isOutOfSight {
             runPhosphor(left: left, right: right, dt: dt)
         }
+        contentUnchanged = !base && !active
         return base || source != nil || fading
     }
 

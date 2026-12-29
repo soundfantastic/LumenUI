@@ -63,8 +63,114 @@ open class LumenMetalView: LumenPlatformView {
 
     // MARK: Rendering
 
+    /// A redraw was asked for and has not been drawn yet.
+    var drawRequested = true
+
+    /// Set to true by `advanceAnimations` in views that poll a live source
+    /// when this step left the picture as it was.
+    var contentUnchanged = false
+
+    /// The view has been hidden or scrolled away for `outOfSightDelay`.
+    private(set) var isOutOfSight = false
+    private var outOfSightSince: CFTimeInterval?
+    private var sightCounter = 0
+    private static let outOfSightDelay: CFTimeInterval = 0.5
+
+    /// Replaces the visibility test in unit tests.
+    var sightOverride: Bool?
+
     public func setNeedsRender() {
+        drawRequested = true
         LumenFrameScheduler.shared.request(self)
+    }
+
+    struct FrameStep: Equatable {
+        /// The view wants another step on the next frame.
+        var wantsMore: Bool
+        /// The picture has to be drawn in this frame.
+        var needsDraw: Bool
+    }
+
+    enum FrameResult {
+        case drawn
+        /// No drawable was free: try again on the next frame.
+        case noDrawable
+        /// The pipeline or encoder could not be made.
+        case failed
+    }
+
+    /// In a window and with an area to draw into.
+    final var canRender: Bool {
+        window != nil && bounds.width > 0 && bounds.height > 0
+    }
+
+    /// Advances the animations by one frame and says whether to draw.
+    final func stepFrame(time: CFTimeInterval) -> FrameStep {
+        updateSight(time: time)
+        contentUnchanged = false
+        let wantsMore = advanceAnimations(time: time)
+        if isOutOfSight && wantsMore {
+            // Whatever moves now has to be drawn once the view is back in sight.
+            drawRequested = true
+            return FrameStep(wantsMore: true, needsDraw: false)
+        }
+        return FrameStep(wantsMore: wantsMore, needsDraw: drawRequested || !contentUnchanged)
+    }
+
+    /// Draws the current state into the next drawable.
+    final func encodeFrame(into commandBuffer: MTLCommandBuffer, time: CFTimeInterval) -> FrameResult {
+        let pipeline: MTLRenderPipelineState
+        do {
+            pipeline = try LumenRenderer.shared.pipeline(fragment: fragmentFunctionName,
+                                                          pixelFormat: metalLayer.pixelFormat)
+        } catch {
+            return .failed
+        }
+        guard let drawable = metalLayer.nextDrawable() else {
+            LumenDiagnostics.noteMissedDrawable()
+            return .noDrawable
+        }
+        guard encodePass(into: commandBuffer, target: drawable.texture, pipeline: pipeline, time: time) else {
+            return .failed
+        }
+        commandBuffer.present(drawable)
+        drawRequested = false
+        return .drawn
+    }
+
+    /// Walks up the view tree, so it runs only every 8th step while in sight.
+    private func updateSight(time: CFTimeInterval) {
+        sightCounter &+= 1
+        guard outOfSightSince != nil || sightOverride != nil || sightCounter % 8 == 0 else { return }
+        if sightOverride ?? isInSight {
+            outOfSightSince = nil
+            isOutOfSight = false
+        } else {
+            let since = outOfSightSince ?? time
+            outOfSightSince = since
+            isOutOfSight = time - since >= Self.outOfSightDelay
+        }
+    }
+
+    private var isInSight: Bool {
+        #if canImport(UIKit)
+        guard let window, !window.isHidden else { return false }
+        var rect = bounds
+        var view: UIView = self
+        while let parent = view.superview {
+            if view.isHidden || view.alpha < 0.01 { return false }
+            rect = view.convert(rect, to: parent)
+            if parent.clipsToBounds || parent === window {
+                rect = rect.intersection(parent.bounds)
+                if rect.isEmpty { return false }
+            }
+            view = parent
+        }
+        return true
+        #else
+        // Not the window's own state: inside a plug-in host it is not reliable.
+        return !isHiddenOrHasHiddenAncestor && !visibleRect.isEmpty
+        #endif
     }
 
     private var contentScale: CGFloat {
@@ -85,33 +191,6 @@ open class LumenMetalView: LumenPlatformView {
             metalLayer.drawableSize = size
         }
         setNeedsRender()
-    }
-
-    /// Encodes one frame. Returns true when the view wants another frame.
-    final func encodeFrame(into commandBuffer: MTLCommandBuffer, time: CFTimeInterval) -> Bool {
-        guard window != nil, bounds.width > 0, bounds.height > 0 else { return false }
-
-        let wantsMore = advanceAnimations(time: time)
-
-        let pipeline: MTLRenderPipelineState
-        do {
-            pipeline = try LumenRenderer.shared.pipeline(fragment: fragmentFunctionName,
-                                                          pixelFormat: metalLayer.pixelFormat)
-        } catch {
-            return false
-        }
-
-        guard let drawable = metalLayer.nextDrawable() else {
-            LumenDiagnostics.noteMissedDrawable()
-            return true
-        }
-
-        guard encodePass(into: commandBuffer, target: drawable.texture, pipeline: pipeline, time: time) else {
-            return wantsMore
-        }
-
-        commandBuffer.present(drawable)
-        return wantsMore
     }
 
     /// Clears `target` and draws the control into it. Shared by on-screen

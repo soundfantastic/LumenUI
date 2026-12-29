@@ -25,9 +25,13 @@ public final class LumenPianoView: LumenControlView {
     }
 
     /// Pitch classes (0 = C … 11 = B) marked with a dot, e.g. a scale.
-    public var scale: Set<Int> = [] { didSet { setNeedsRender() } }
+    public var scale: Set<Int> = [] {
+        didSet { guard scale != oldValue else { return }; setNeedsRender() }
+    }
     /// Pitch class marked with a brighter dot.
-    public var root: Int? { didSet { setNeedsRender() } }
+    public var root: Int? {
+        didSet { guard root != oldValue else { return }; setNeedsRender() }
+    }
 
     public var onNoteOn: ((_ note: Int, _ velocity: Float) -> Void)?
     public var onNoteOff: ((_ note: Int) -> Void)?

@@ -25,9 +25,13 @@ public final class LumenFretboardView: LumenControlView {
     }
 
     /// Pitch classes (0 = C … 11 = B) marked on the neck.
-    public var scale: Set<Int> = [] { didSet { setNeedsRender() } }
+    public var scale: Set<Int> = [] {
+        didSet { guard scale != oldValue else { return }; setNeedsRender() }
+    }
     /// Pitch class drawn as a root.
-    public var root: Int? { didSet { setNeedsRender() } }
+    public var root: Int? {
+        didSet { guard root != oldValue else { return }; setNeedsRender() }
+    }
 
     /// Called when the user plucks a string: string index (0 = lowest), fret, MIDI note.
     public var onPluck: ((_ string: Int, _ fret: Int, _ note: Int) -> Void)?

@@ -25,7 +25,11 @@ public final class LumenMeterView: LumenControlView {
     }
 
     public var source: LumenMeterSource? {
-        didSet { setNeedsRender() }
+        didSet {
+            lastVersion = -1
+            latest = nil
+            setNeedsRender()
+        }
     }
 
     public var isLive = true {
@@ -37,19 +41,29 @@ public final class LumenMeterView: LumenControlView {
         didSet { if segments != oldValue { setNeedsRender() } }
     }
 
-    public var minDecibels: Double = -60
-    public var maxDecibels: Double = 0
+    public var minDecibels: Double = -60 {
+        didSet { if minDecibels != oldValue { setNeedsRender() } }
+    }
+    public var maxDecibels: Double = 0 {
+        didSet { if maxDecibels != oldValue { setNeedsRender() } }
+    }
     /// Where the warning color starts.
-    public var warningDecibels: Double = -12
+    public var warningDecibels: Double = -12 {
+        didSet { if warningDecibels != oldValue { setNeedsRender() } }
+    }
     /// Where the clip color starts.
-    public var clipZoneDecibels: Double = -3
+    public var clipZoneDecibels: Double = -3 {
+        didSet { if clipZoneDecibels != oldValue { setNeedsRender() } }
+    }
     /// Peaks at or above this latch the clip light.
     public var clipThreshold: Double = -0.1
 
     /// Bar fall speed, dB per second.
     public var releaseRate: Double = 24
     public var peakHoldTime: Double = 1.5
-    public var showsClipLight = true
+    public var showsClipLight = true {
+        didSet { if showsClipLight != oldValue { setNeedsRender() } }
+    }
 
     public var label: String = "Level" {
         didSet {
@@ -70,6 +84,8 @@ public final class LumenMeterView: LumenControlView {
     private var clipLatched: [Bool] = []
     private var clipLights: [Float] = []
     private var lastTime: CFTimeInterval = 0
+    private var lastVersion = -1
+    private var latest: LumenMeterSource.Snapshot?
 
     public override var fragmentFunctionName: String { style.meterFragment }
 
@@ -114,9 +130,14 @@ public final class LumenMeterView: LumenControlView {
         let dt = lastTime == 0 ? 1.0 / 60.0 : min(time - lastTime, 0.1)
         lastTime = time
 
-        let snapshot = source?.snapshot()
-        let peaks = Array((snapshot?.peaks ?? []).prefix(Self.maxChannels))
-        let bars = Array((snapshot?.rms ?? snapshot?.peaks ?? []).prefix(Self.maxChannels))
+        var fresh = false
+        if let source, let newSnapshot = source.snapshot(ifNewerThan: lastVersion) {
+            lastVersion = newSnapshot.version
+            latest = newSnapshot
+            fresh = true
+        }
+        let peaks = Array((latest?.peaks ?? []).prefix(Self.maxChannels))
+        let bars = Array((latest?.rms ?? latest?.peaks ?? []).prefix(Self.maxChannels))
         let count = max(peaks.count, bars.count)
 
         if display.count != count {
@@ -159,6 +180,7 @@ public final class LumenMeterView: LumenControlView {
         updateClipping()
 
         if !isLive && !moving { lastTime = 0 }
+        contentUnchanged = !base && !moving && !fresh
         return base || isLive || moving
     }
 

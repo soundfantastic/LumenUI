@@ -162,6 +162,8 @@ public struct LumenStyle: Equatable, Sendable {
         return style
     }
 
+    static func preset(isDark: Bool) -> LumenStyle { isDark ? .default : .light }
+
     /// Returns a copy with a different accent, keeping everything else.
     public func accent(_ color: Color) -> LumenStyle {
         var style = self

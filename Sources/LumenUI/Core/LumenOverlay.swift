@@ -86,6 +86,17 @@ final class LumenOverlay {
     }
     #endif
 
+    /// `style` when given, else the anchor control's style, else the appearance preset.
+    static func style(_ style: LumenStyle?, for view: LumenPlatformView) -> LumenStyle {
+        if let style { return style }
+        if let control = view as? LumenControlView { return control.style }
+        #if canImport(UIKit)
+        return LumenStyle.preset(isDark: view.traitCollection.userInterfaceStyle != .light)
+        #else
+        return LumenStyle.preset(isDark: view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        #endif
+    }
+
     /// The system's Reduce Motion setting.
     static var prefersReducedMotion: Bool {
         #if canImport(UIKit)

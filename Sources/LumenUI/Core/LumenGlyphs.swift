@@ -129,6 +129,18 @@ final class LumenGlyphCache: @unchecked Sendable {
         return entries.count
     }
 
+    /// Text masks drawn so far, for tests and diagnostics.
+    private(set) var masksDrawn = 0
+
+    /// Drops every cached pipeline and glyph after the shader libraries changed.
+    func invalidate() {
+        lock.lock(); defer { lock.unlock() }
+        computePipeline = nil
+        renderPipeline = nil
+        failed = false
+        reset()
+    }
+
     private init() {}
 
     // MARK: Setup
@@ -379,6 +391,7 @@ final class LumenGlyphCache: @unchecked Sendable {
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
         }
         encoder.endEncoding()
+        masksDrawn += 1
         commandBuffer.commit()
         return target
     }

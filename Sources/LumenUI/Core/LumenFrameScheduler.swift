@@ -8,9 +8,9 @@ import UIKit
 import AppKit
 #endif
 
-/// A single display link drives every Lumen view.
-/// Views ask for a frame when their state changes; all requested views are
-/// encoded into one command buffer, and the link pauses when nothing animates.
+/// Every screen drives its own display link.
+/// Views ask for a frame when their state changes; each screen encodes the views
+/// waiting on it into one command buffer, and its link pauses when nothing animates.
 @MainActor
 final class LumenFrameScheduler: NSObject {
     static let shared = LumenFrameScheduler()
@@ -23,41 +23,102 @@ final class LumenFrameScheduler: NSObject {
         weak var view: LumenMetalView?
     }
 
-    private var pending: [ObjectIdentifier: WeakView] = [:]
-    private var displayLink: CADisplayLink?
-
-    func request(_ view: LumenMetalView) {
-        pending[ObjectIdentifier(view)] = WeakView(view: view)
-        startIfNeeded()
+    private final class ScreenQueue {
+        var pending: [ObjectIdentifier: WeakView] = [:]
+        var link: CADisplayLink?
     }
 
-    private func startIfNeeded() {
-        if displayLink == nil {
-            #if canImport(UIKit)
-            let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-            #else
-            guard let screen = NSScreen.main else { return }
-            let link = screen.displayLink(target: self, selector: #selector(tick(_:)))
-            #endif
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
-            link.add(to: .main, forMode: .common)
-            displayLink = link
+    private var queues: [UInt32: ScreenQueue] = [:]
+
+    /// Views waiting for a frame, for tests.
+    var pendingCount: Int { queues.values.reduce(0) { $0 + $1.pending.count } }
+
+    #if canImport(AppKit) && !canImport(UIKit)
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil)
+    }
+
+    /// The screen a view draws on, or 0 when there is none.
+    func screenID(for view: LumenMetalView) -> UInt32 {
+        guard let screen = view.window?.screen ?? NSScreen.main,
+              let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return 0
         }
-        displayLink?.isPaused = false
+        return number.uint32Value
+    }
+
+    /// Re-queues every pending view after the screens changed: a link of a
+    /// disconnected screen never fires again.
+    @objc func screensChanged() {
+        var views: [LumenMetalView] = []
+        for queue in queues.values {
+            for weak in queue.pending.values {
+                if let view = weak.view { views.append(view) }
+            }
+            queue.link?.invalidate()
+        }
+        queues = [:]
+        for view in views {
+            request(view)
+        }
+    }
+    #endif
+
+    func request(_ view: LumenMetalView) {
+        let id = ObjectIdentifier(view)
+        for key in queues.keys {
+            queues[key]?.pending.removeValue(forKey: id)
+        }
+        #if canImport(UIKit)
+        let screenID: UInt32 = 0
+        #else
+        let screenID = screenID(for: view)
+        #endif
+        let queue = queues[screenID] ?? ScreenQueue()
+        queues[screenID] = queue
+        queue.pending[id] = WeakView(view: view)
+        start(queue, screenID: screenID)
+    }
+
+    private func start(_ queue: ScreenQueue, screenID: UInt32) {
+        if let link = queue.link {
+            link.isPaused = false
+            return
+        }
+        #if canImport(UIKit)
+        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        #else
+        guard let screen = NSScreen.screens.first(where: { screen in
+            let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+            return number?.uint32Value == screenID
+        }) ?? NSScreen.main else { return }
+        let link = screen.displayLink(target: self, selector: #selector(tick(_:)))
+        #endif
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        queue.link = link
+        link.isPaused = false
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        let views = pending.values.compactMap(\.view)
-        pending.removeAll()
+        guard let queue = queues.first(where: { $0.value.link === link })?.value else {
+            link.invalidate()
+            return
+        }
+        let views = queue.pending.values.compactMap(\.view)
+        queue.pending.removeAll()
 
         guard !views.isEmpty else {
             link.isPaused = true
             return
         }
-        guard let commandBuffer = LumenRenderer.shared.commandQueue.makeCommandBuffer() else {
-            return
-        }
-        commandBuffer.label = "Lumen.frame"
+
+        var commandBuffer: MTLCommandBuffer?
+        var drawn = 0
 
         let signposter = Self.signposter
         let measuring = LumenDiagnostics.isEnabled
@@ -70,29 +131,50 @@ final class LumenFrameScheduler: NSObject {
             let shader = view.fragmentFunctionName
             let viewInterval = signposter.beginInterval("View", id: signposter.makeSignpostID(),
                                                         "\(shader, privacy: .public)")
-            if view.encodeFrame(into: commandBuffer, time: time) {
-                pending[ObjectIdentifier(view)] = WeakView(view: view)
+            guard view.canRender else {
+                signposter.endInterval("View", viewInterval)
+                continue
             }
+            let step = view.stepFrame(time: time)
+            var again = step.wantsMore
+            if step.needsDraw {
+                if commandBuffer == nil {
+                    commandBuffer = LumenRenderer.shared.commandQueue.makeCommandBuffer()
+                    commandBuffer?.label = "Lumen.frame"
+                }
+                if let commandBuffer {
+                    switch view.encodeFrame(into: commandBuffer, time: time) {
+                    case .drawn: drawn += 1
+                    case .noDrawable: again = true
+                    case .failed: again = false
+                    }
+                } else {
+                    again = true
+                }
+            }
+            if again { request(view) }
             signposter.endInterval("View", viewInterval)
         }
 
-        if measuring {
-            commandBuffer.addCompletedHandler { buffer in
-                let gpu = buffer.gpuEndTime - buffer.gpuStartTime
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated { LumenDiagnostics.recordGPU(seconds: gpu) }
+        if let commandBuffer {
+            if measuring {
+                commandBuffer.addCompletedHandler { buffer in
+                    let gpu = buffer.gpuEndTime - buffer.gpuStartTime
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { LumenDiagnostics.recordGPU(seconds: gpu) }
+                    }
                 }
             }
+            commandBuffer.commit()
         }
-        commandBuffer.commit()
         signposter.endInterval("Frame", frameInterval)
 
-        if measuring {
+        if measuring && drawn > 0 {
             let now = CACurrentMediaTime()
-            LumenDiagnostics.recordFrame(views: views.count, cpuSeconds: now - cpuStart, now: now)
+            LumenDiagnostics.recordFrame(views: drawn, cpuSeconds: now - cpuStart, now: now)
         }
 
-        if pending.isEmpty {
+        if queue.pending.isEmpty {
             link.isPaused = true
         }
     }

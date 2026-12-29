@@ -1,14 +1,74 @@
 import Foundation
 import Metal
 import LumenUIShaderTypes
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// Shared state for interactive controls: style, enabled state and the
 /// animated pressed / hover values fed to `LUControlUniforms`.
 open class LumenControlView: LumenMetalView {
 
+    /// Colors and shaders. Until you set it, the control follows the light or
+    /// dark appearance of its window (see `usesAutomaticStyle`).
     public var style: LumenStyle = .default {
-        didSet { if style != oldValue { setNeedsRender() } }
+        didSet {
+            if !isApplyingAutomaticStyle { usesAutomaticStyle = false }
+            if style != oldValue { setNeedsRender() }
+        }
     }
+
+    /// Use `LumenStyle.default` in dark mode and `LumenStyle.light` in light
+    /// mode. True until `style` is set; set it to true to go back.
+    public var usesAutomaticStyle = true {
+        didSet { if usesAutomaticStyle != oldValue { refreshAutomaticStyle() } }
+    }
+
+    private var isApplyingAutomaticStyle = false
+    #if canImport(UIKit)
+    private var observesAppearance = false
+    #endif
+
+    func applyAutomaticStyle(isDark: Bool) {
+        guard usesAutomaticStyle else { return }
+        isApplyingAutomaticStyle = true
+        style = LumenStyle.preset(isDark: isDark)
+        isApplyingAutomaticStyle = false
+    }
+
+    private func refreshAutomaticStyle() {
+        guard usesAutomaticStyle, window != nil else { return }
+        #if canImport(UIKit)
+        applyAutomaticStyle(isDark: traitCollection.userInterfaceStyle != .light)
+        #else
+        applyAutomaticStyle(isDark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        #endif
+    }
+
+    #if canImport(UIKit)
+    open override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if !observesAppearance {
+            observesAppearance = true
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LumenControlView, _: UITraitCollection) in
+                view.refreshAutomaticStyle()
+            }
+        }
+        refreshAutomaticStyle()
+    }
+    #else
+    open override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        refreshAutomaticStyle()
+    }
+
+    open override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshAutomaticStyle()
+    }
+    #endif
 
     public var isEnabled: Bool = true {
         didSet { if isEnabled != oldValue { setNeedsRender() } }

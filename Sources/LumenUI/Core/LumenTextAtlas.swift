@@ -21,7 +21,15 @@ final class LumenTextAtlas {
     private(set) var count = 0
 
     let padding: CGFloat = 2
-    private var key = ""
+
+    private struct Key: Equatable {
+        let texts: [String]
+        let fontSize: CGFloat
+        let scale: CGFloat
+        let weight: CGFloat
+    }
+
+    private var key: Key? = nil
 
     static func font(size: CGFloat, weight: CGFloat) -> CTFont {
         LumenFont(size: size, weight: weight).ctFont
@@ -39,7 +47,7 @@ final class LumenTextAtlas {
     }
 
     func update(texts: [String], fontSize: CGFloat, scale: CGFloat, weight: CGFloat = 0.23) {
-        let newKey = "\(texts.joined(separator: "\u{1F}"))|\(fontSize)|\(scale)|\(weight)"
+        let newKey = Key(texts: texts, fontSize: fontSize, scale: scale, weight: weight)
         guard newKey != key || texture == nil else { return }
         key = newKey
 

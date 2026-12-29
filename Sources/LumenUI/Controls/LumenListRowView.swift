@@ -67,15 +67,25 @@ public struct LumenRowAction {
 /// `ScrollView` or `LazyVStack`, or a table view.
 public final class LumenListRowView: LumenControlView {
 
-    public var title = "" { didSet { setNeedsRender(); updateAccessibility() } }
-    public var subtitle: String? { didSet { setNeedsRender(); updateAccessibility() } }
+    public var title = "" { didSet { guard title != oldValue else { return }; setNeedsRender(); updateAccessibility() } }
+    public var subtitle: String? {
+        didSet {
+            guard subtitle != oldValue else { return }
+            if (oldValue ?? "").isEmpty != (subtitle ?? "").isEmpty {
+                invalidateIntrinsicContentSize()
+            }
+            setNeedsRender()
+            updateAccessibility()
+        }
+    }
     /// SF Symbol drawn white on a colored tile.
-    public var systemImage: String? { didSet { setNeedsRender() } }
+    public var systemImage: String? { didSet { guard systemImage != oldValue else { return }; setNeedsRender() } }
     /// Tile color; default: the accent.
-    public var iconColor: SIMD4<Float>? { didSet { setNeedsRender() } }
+    public var iconColor: SIMD4<Float>? { didSet { guard iconColor != oldValue else { return }; setNeedsRender() } }
 
     public var accessory: LumenRowAccessory = .none {
         didSet {
+            guard accessory != oldValue else { return }
             if case .toggle(let on) = accessory, !hasToggleState {
                 toggleAmount = on ? 1 : 0
             }
@@ -85,13 +95,18 @@ public final class LumenListRowView: LumenControlView {
         }
     }
 
-    public var position: LumenRowPosition = .plain { didSet { setNeedsRender() } }
+    public var position: LumenRowPosition = .plain { didSet { guard position != oldValue else { return }; setNeedsRender() } }
 
-    public var isSelected = false { didSet { setNeedsRender(); updateAccessibility() } }
+    public var isSelected = false { didSet { guard isSelected != oldValue else { return }; setNeedsRender(); updateAccessibility() } }
 
     /// Up to three; the first is outermost and runs on a full swipe.
     public var actions: [LumenRowAction] = [] {
         didSet {
+            guard actions.count != oldValue.count
+                    || zip(oldValue, actions).contains(where: { old, new in
+                        old.title != new.title || old.systemImage != new.systemImage
+                            || old.isDestructive != new.isDestructive || old.color != new.color
+                    }) else { return }
             if actions.isEmpty { closeSwipe() }
             setNeedsRender()
             updateAccessibility()

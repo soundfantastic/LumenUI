@@ -1,6 +1,6 @@
 # LumenUI CI. Every job runs scripts/ci.sh, so it behaves the same locally.
 #
-# Runner: a macOS machine with Xcode 15 or later.
+# Runner: a macOS machine with Xcode 16 or later.
 # - Default: a self-hosted gitlab-runner (shell executor) registered with the
 #   tag "macos", for example on your own Mac. Real GPU, so the reference
 #   image comparisons run against the snapshots you recorded there.

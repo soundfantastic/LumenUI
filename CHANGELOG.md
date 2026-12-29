@@ -4,6 +4,29 @@ All notable changes to LumenUI are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- The UIKit example app, `Demo/LumenUIKitDemo`.
+- `usesAutomaticStyle` on the platform views.
+- `LumenMeterSource.push(channelData:channelCount:frameCount:)`.
+- `LumenScopeSource(capacity:)` for blocks larger than the default.
+
+### Changed
+
+- UIKit and AppKit views without a style follow light and dark mode, and tooltips and toasts do likewise.
+- Pointer pushes skip a block instead of waiting for it, and return `Bool`.
+- Hidden and idle controls are not drawn.
+- The segmented control has a light track in light styles.
+
+### Fixed
+
+- Controls on a second screen, or after a screen is added or removed, no longer freeze: each screen now drives its own display link.
+- Registering a custom shader library now takes effect immediately instead of leaving stale rendering and text.
+- Assigning a control the value, range or formatter it already has no longer rebuilds its labels or redraws it, and list rows now size correctly when a subtitle appears or disappears.
+- Disabling a knob, slider or slide-to-confirm control in the middle of a drag now ends the drag cleanly, and a cancelled slide never confirms.
+- Meters no longer miss short peaks and clips between two frames.
+- The EQ spectrum follows a new frequency range without new audio.
+
 ## [0.1.0] - 2026-12-18
 
 First public release.

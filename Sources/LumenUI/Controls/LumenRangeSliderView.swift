@@ -17,6 +17,7 @@ public final class LumenRangeSliderView: LumenControlView {
 
     public var range: ClosedRange<Double> = 0...1 {
         didSet {
+            guard range != oldValue else { return }
             applyValues(lower: lowerValue, upper: upperValue, moving: nil)
             setNeedsRender()
         }
@@ -28,6 +29,7 @@ public final class LumenRangeSliderView: LumenControlView {
     /// Number of detent positions (2 or more). nil = continuous.
     public var steps: Int? {
         didSet {
+            guard steps != oldValue else { return }
             applyValues(lower: lowerValue, upper: upperValue, moving: nil)
             setNeedsRender()
         }
@@ -46,7 +48,11 @@ public final class LumenRangeSliderView: LumenControlView {
     /// Formats the value labels. nil = whole numbers for ranges of 10 or
     /// more, two decimals otherwise.
     public var valueFormatter: ((Double) -> String)? {
-        didSet { setNeedsRender() }
+        didSet {
+            guard format(lowerValue, using: oldValue) != format(lowerValue, using: valueFormatter)
+                 || format(upperValue, using: oldValue) != format(upperValue, using: valueFormatter) else { return }
+            setNeedsRender()
+        }
     }
 
     public var label: String = "Range"
@@ -176,8 +182,8 @@ public final class LumenRangeSliderView: LumenControlView {
         return range.lowerBound + t * span
     }
 
-    private func format(_ value: Double) -> String {
-        if let valueFormatter { return valueFormatter(value) }
+    private func format(_ value: Double, using formatter: ((Double) -> String)?) -> String {
+        if let formatter { return formatter(value) }
         return String(format: span >= 10 ? "%.0f" : "%.2f", value)
     }
 
@@ -301,7 +307,7 @@ public final class LumenRangeSliderView: LumenControlView {
 
         var splitX: CGFloat = 0
         if showsValueLabels {
-            let texts = [format(lowerValue), format(upperValue)]
+            let texts = [format(lowerValue, using: valueFormatter), format(upperValue, using: valueFormatter)]
             let widths = texts.map { CGFloat($0.count) * fontSize * 0.62 + 6 }
             var lx = thumbX(lowerValue)
             var ux = thumbX(upperValue)
@@ -382,7 +388,7 @@ public final class LumenRangeSliderView: LumenControlView {
         let values = [lowerValue, upperValue]
         for (index, element) in thumbElements.enumerated() {
             element.accessibilityLabel = "\(label), \(names[index])"
-            element.accessibilityValue = format(values[index])
+            element.accessibilityValue = format(values[index], using: valueFormatter)
             element.accessibilityFrameInContainerSpace = thumbRect(index == 0 ? .lower : .upper, yDown: true)
         }
     }
@@ -467,7 +473,7 @@ public final class LumenRangeSliderView: LumenControlView {
         for (index, element) in thumbElements.enumerated() {
             element.setAccessibilityLabel("\(label), \(names[index])")
             element.setAccessibilityValue(NSNumber(value: values[index]))
-            element.setAccessibilityValueDescription(format(values[index]))
+            element.setAccessibilityValueDescription(format(values[index], using: valueFormatter))
             element.setAccessibilityFrameInParentSpace(thumbRect(index == 0 ? .lower : .upper, yDown: isFlipped))
         }
     }

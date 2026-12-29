@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import Metal
+import AVFAudio
 import LumenUI   // not @testable: the examples may only use the public API
 
 // The code shown in README.md and in Sources/LumenUI/LumenUI.docc, kept here so
@@ -155,6 +156,15 @@ private final class AudioExampleEngine {
         spectrum.pushSpectrum(magnitudes, sampleRate: 48_000)
         meters.push(peaks: [left, right])
         stereo.push(left: leftSamples, right: rightSamples)
+    }
+}
+
+private func installMeterTap(on engine: AVAudioEngine, meters: LumenMeterSource) {
+    engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+        guard let channels = buffer.floatChannelData else { return }
+        meters.push(channelData: channels,
+                    channelCount: Int(buffer.format.channelCount),
+                    frameCount: Int(buffer.frameLength))
     }
 }
 
@@ -529,6 +539,129 @@ private func platformViewExample(in view: LumenPlatformView) {
     LumenToastCenter.show(LumenToast("Preset saved", kind: .success), from: view)
 }
 
+#if canImport(UIKit)
+import UIKit
+
+// MARK: - UIKit and AppKit (UIKit only)
+
+/// Auto Layout with a knob and a slider, as in UIKitAndAppKit.md.
+@MainActor
+private final class KnobAndSliderViewController: UIViewController {
+    private let knob = LumenKnobView()
+    private let slider = LumenSliderView()
+    private let status = UILabel()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+
+        knob.label = "Gain"
+        knob.range = 0...1
+        knob.value = 0.5
+        knob.defaultValue = 0.5
+        knob.onValueChange = { [weak self] value in
+            self?.status.text = String(format: "Gain %.2f", value)
+        }
+
+        slider.label = "Volume"
+        slider.range = 0...1
+        slider.value = 0.8
+        slider.defaultValue = 0.8
+        slider.onValueChange = { [weak self] value in
+            self?.status.text = String(format: "Volume %.2f", value)
+        }
+
+        for control in [knob, slider, status] {
+            control.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(control)
+        }
+
+        NSLayoutConstraint.activate([
+            knob.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+            knob.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 32),
+            knob.widthAnchor.constraint(equalToConstant: 96),
+            knob.heightAnchor.constraint(equalToConstant: 96),
+
+            slider.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+            slider.topAnchor.constraint(equalTo: knob.bottomAnchor, constant: 24),
+            slider.widthAnchor.constraint(equalToConstant: 240),
+            slider.heightAnchor.constraint(equalToConstant: 32),
+
+            status.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            status.topAnchor.constraint(equalTo: slider.bottomAnchor, constant: 16),
+        ])
+    }
+}
+
+/// A cell with one `LumenListRowView`, as in UIKitAndAppKit.md.
+@MainActor
+private final class DocumentationRowCell: UITableViewCell {
+    let row = LumenListRowView()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: "DocumentationRowCell")
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        selectionStyle = .none
+        row.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: contentView.topAnchor),
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(title: String, systemImage: String?, accessory: LumenRowAccessory,
+                   position: LumenRowPosition) {
+        row.title = title
+        row.systemImage = systemImage
+        row.accessory = accessory
+        row.position = position
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        row.title = ""
+        row.subtitle = nil
+        row.systemImage = nil
+        row.iconColor = nil
+        row.accessory = .none
+        row.position = .plain
+        row.isSelected = false
+        row.actions = []
+        row.onTap = nil
+        row.onToggle = nil
+    }
+}
+
+/// Sets `reduceMotion` on a view and on every control below it.
+@MainActor
+private func applyReduceMotion(to view: UIView, _ reduceMotion: Bool) {
+    if let control = view as? LumenControlView { control.reduceMotion = reduceMotion }
+    for child in view.subviews { applyReduceMotion(to: child, reduceMotion) }
+}
+
+/// Passes the Reduce Motion setting on to every control, now and when it changes.
+/// Returns the observer token; cancel it when the view controller goes away.
+@MainActor
+private func followReduceMotion(from root: UIView) -> NSObjectProtocol? {
+    applyReduceMotion(to: root, UIAccessibility.isReduceMotionEnabled)
+    return NotificationCenter.default.addObserver(
+        forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main
+    ) { _ in
+        MainActor.assumeIsolated {
+            applyReduceMotion(to: root, UIAccessibility.isReduceMotionEnabled)
+        }
+    }
+}
+#endif
+
 // MARK: - Custom shaders
 
 /// The runtime-compiled shader from CustomShaders.md.
@@ -595,6 +728,21 @@ final class DocumentationExampleTests: XCTestCase {
         XCTAssertEqual(views.count, 8)
         XCTAssertEqual(StylingExample().customStyle().labelColor, SIMD4<Float>(1, 1, 1, 1))
     }
+
+    #if canImport(UIKit)
+    /// The UIKit examples of UIKitAndAppKit.md can be created and reused.
+    func testUIKitExamplesCanBeCreated() {
+        let controller = KnobAndSliderViewController()
+        _ = controller.view
+        let token = followReduceMotion(from: controller.view)
+        if let token { NotificationCenter.default.removeObserver(token) }
+
+        let cell = DocumentationRowCell(style: .default, reuseIdentifier: "DocumentationRowCell")
+        cell.configure(title: "Wi-Fi", systemImage: "wifi", accessory: .chevron, position: .first)
+        cell.prepareForReuse()
+        XCTAssertEqual(cell.row.title, "")
+    }
+    #endif
 
     /// The shader printed in CustomShaders.md must compile and contain its function.
     func testCustomShaderExampleCompiles() throws {

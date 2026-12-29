@@ -27,6 +27,10 @@ public final class LumenSlideButtonView: LumenControlView {
 
     public private(set) var isConfirmed = false
 
+    public override var isEnabled: Bool {
+        didSet { if !isEnabled { pressCancelled() } }
+    }
+
     public override var fragmentFunctionName: String { style.slideButtonFragment }
 
     /// Fraction of the travel that counts as reaching the end.
@@ -135,6 +139,16 @@ public final class LumenSlideButtonView: LumenControlView {
         } else {
             velocity = dragSpeed
         }
+        setNeedsRender()
+    }
+
+    /// The drag was interrupted: go back without confirming.
+    private func pressCancelled() {
+        guard dragging else { return }
+        dragging = false
+        dragSpeed = 0
+        velocity = 0
+        pressedTarget = 0
         setNeedsRender()
     }
 
@@ -268,7 +282,7 @@ extension LumenSlideButtonView {
     }
 
     public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        pressEnded()
+        pressCancelled()
     }
 
     public override func accessibilityActivate() -> Bool {

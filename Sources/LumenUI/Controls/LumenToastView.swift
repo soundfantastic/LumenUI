@@ -49,7 +49,7 @@ public enum LumenToastCenter {
     /// Shows `toast` in `view`'s window. `onDismiss` gets the toast's id when
     /// it has left, whether it timed out, was dismissed or was replaced.
     public static func show(_ toast: LumenToast, from view: LumenPlatformView,
-                            style: LumenStyle = .default,
+                            style: LumenStyle? = nil,
                             onDismiss: ((UUID) -> Void)? = nil) {
         removeCurrent()
         guard let context = LumenOverlay.context(for: view) else {
@@ -58,7 +58,7 @@ public enum LumenToastCenter {
         }
         let placement = LumenToastView.place(toast, hostSize: context.hostSize, safeTop: context.safeTop)
         let toastView = LumenToastView(frame: .zero)
-        toastView.style = style
+        toastView.style = LumenOverlay.style(style, for: view)
         toastView.reduceMotion = LumenOverlay.prefersReducedMotion
         toastView.toast = toast
         toastView.pill = placement.pill

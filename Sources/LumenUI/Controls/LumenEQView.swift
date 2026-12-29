@@ -94,13 +94,13 @@ public final class LumenEQView: LumenControlView {
     }
 
     public var sampleRate: Double = 48_000 { didSet { setNeedsRender() } }
-    public var minFrequency: Double = 20
-    public var maxFrequency: Double = 20_000
+    public var minFrequency: Double = 20 { didSet { if minFrequency != oldValue { lastVersion = -1; remapsSpectrum = true; setNeedsRender() } } }
+    public var maxFrequency: Double = 20_000 { didSet { if maxFrequency != oldValue { lastVersion = -1; remapsSpectrum = true; setNeedsRender() } } }
     /// The plot spans ±rangeDB.
     public var rangeDB: Double = 18 { didSet { setNeedsRender() } }
 
     /// Live spectrum behind the curve (FFT magnitudes or ready-made levels).
-    public var source: LumenScopeSource? { didSet { setNeedsRender() } }
+    public var source: LumenScopeSource? { didSet { lastVersion = -1; setNeedsRender() } }
     public var isLive = true { didSet { if isLive { setNeedsRender() } } }
 
     public var onChange: (([LumenEQBand]) -> Void)?
@@ -116,6 +116,7 @@ public final class LumenEQView: LumenControlView {
 
     private var spectrum = [Float](repeating: 0, count: Int(LU_EQ_SPECTRUM))
     private var lastVersion = -1
+    private var remapsSpectrum = false
     private var lastTime: CFTimeInterval = 0
     private let labels = LumenTextMask()
     private var dragOffset = CGSize.zero
@@ -232,9 +233,7 @@ public final class LumenEQView: LumenControlView {
     // MARK: Spectrum
 
     private func readSpectrum() -> Bool {
-        guard let source else { return false }
-        let snapshot = source.snapshot()
-        guard snapshot.version != lastVersion else { return false }
+        guard let source, let snapshot = source.snapshot(ifNewerThan: lastVersion) else { return false }
         lastVersion = snapshot.version
         var target = [Float](repeating: 0, count: Self.spectrumBins)
         if let levels = snapshot.levels, !levels.isEmpty {
@@ -257,8 +256,10 @@ public final class LumenEQView: LumenControlView {
             }
         }
         for i in 0..<Self.spectrumBins {
-            spectrum[i] += (target[i] - spectrum[i]) * (target[i] > spectrum[i] ? 0.6 : 0.2)
+            if remapsSpectrum { spectrum[i] = target[i] }
+            else { spectrum[i] += (target[i] - spectrum[i]) * (target[i] > spectrum[i] ? 0.6 : 0.2) }
         }
+        remapsSpectrum = false
         return true
     }
 
@@ -268,7 +269,8 @@ public final class LumenEQView: LumenControlView {
         let base = super.advanceAnimations(time: time)
         lastTime = time
         let live = source != nil && isLive
-        if live { _ = readSpectrum() }
+        let changed = live && readSpectrum()
+        contentUnchanged = live && !base && !changed
         return base || live
     }
 

@@ -20,12 +20,29 @@ Each push method also takes `UnsafeBufferPointer<Float>`, so you can pass audio 
 let spectrum = LumenScopeSource()
 let meters = LumenMeterSource()
 
-// On the audio thread
+// On an analysis queue or the main thread
 spectrum.pushSpectrum(magnitudes, sampleRate: 48_000)
 meters.push(peaks: [left, right])
 ```
 
 Keep the source alive for as long as the view shows it, for example as a property of your audio engine.
+
+### Audio thread
+
+The array versions wait for the lock and allocate, so they are for analysis queues and the main thread. The pointer versions never wait and never allocate, and they return `Bool`: `false` when a block was skipped because the view was reading at that moment. On an audio tap, pass the buffer's channels:
+
+```swift
+let meters = LumenMeterSource()
+
+engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+    guard let channels = buffer.floatChannelData else { return }
+    meters.push(channelData: channels,
+                channelCount: Int(buffer.format.channelCount),
+                frameCount: Int(buffer.frameLength))
+}
+```
+
+A `LumenScopeSource` for blocks above 8192 samples or bins is made with `LumenScopeSource(capacity:)`.
 
 ### Scope and meter
 
@@ -39,6 +56,8 @@ LumenScope("Scope", source: spectrum, mode: .waveform)
 LumenMeter("Master", source: meters)
     .frame(width: 40, height: 220)
 ```
+
+A meter shows the highest peak it has seen since its last frame, even when several meters share one ``LumenMeterSource``.
 
 ``LumenMeter`` can also show fixed levels, from 0 to 1, without a source:
 

@@ -476,24 +476,19 @@ struct DemoPageHeader: View {
     let page: DemoPage
     @Binding var showsCode: Bool
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isCompact: Bool { sizeClass == .compact }
+    #else
+    private let isCompact = false
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: page.icon)
-                    .font(.title2)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.accentColor.opacity(0.15)))
-                Text(page.title)
-                    .font(.title.bold())
-                Spacer(minLength: 12)
-                Button {
-                    withAnimation(.snappy) { showsCode.toggle() }
-                } label: {
-                    Label(showsCode ? "Hide code" : "Show code",
-                          systemImage: "chevron.left.forwardslash.chevron.right")
-                }
-                .buttonStyle(.bordered)
+            // On a phone the button drops its text to leave room for the title.
+            ViewThatFits(in: .horizontal) {
+                titleRow { codeButton }
+                titleRow { codeButton.labelStyle(.iconOnly) }
             }
             Text(page.subtitle)
                 .font(.callout)
@@ -505,10 +500,34 @@ struct DemoPageHeader: View {
             }
         }
         .frame(maxWidth: 820, alignment: .leading)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, isCompact ? 16 : 28)
         .padding(.top, 20)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity)
+    }
+
+    private func titleRow<Trailing: View>(@ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: page.icon)
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.accentColor.opacity(0.15)))
+            Text(page.title)
+                .font(.title.bold())
+            Spacer(minLength: 12)
+            trailing()
+        }
+    }
+
+    private var codeButton: some View {
+        Button {
+            withAnimation(.snappy) { showsCode.toggle() }
+        } label: {
+            Label(showsCode ? "Hide code" : "Show code",
+                  systemImage: "chevron.left.forwardslash.chevron.right")
+        }
+        .buttonStyle(.bordered)
     }
 }
 
@@ -589,5 +608,67 @@ struct DemoFeature: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A row that continues on the next line when the screen is too narrow for it.
+struct DemoFlow: Layout {
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat = 16
+    var lineSpacing: CGFloat = 20
+
+    private struct Line {
+        var indices: [Int] = []
+        var sizes: [CGSize] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func lines(width: CGFloat, subviews: Subviews) -> [Line] {
+        var lines: [Line] = []
+        var line = Line()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if !line.indices.isEmpty, line.width + spacing + size.width > width + 0.5 {
+                lines.append(line)
+                line = Line()
+            }
+            line.width += (line.indices.isEmpty ? 0 : spacing) + size.width
+            line.height = max(line.height, size.height)
+            line.indices.append(index)
+            line.sizes.append(size)
+        }
+        if !line.indices.isEmpty { lines.append(line) }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = lines(width: proposal.width ?? .infinity, subviews: subviews)
+        let gaps = lineSpacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: rows.map(\.width).max() ?? 0,
+                      height: rows.map(\.height).reduce(0, +) + gaps)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = proposal.width ?? .infinity
+        var top = bounds.minY
+        for line in lines(width: width, subviews: subviews) {
+            var x = bounds.midX - line.width / 2
+            for (index, size) in zip(line.indices, line.sizes) {
+                let space = line.height - size.height
+                let offset: CGFloat = alignment == .top ? 0 : alignment == .bottom ? space : space / 2
+                subviews[index].place(at: CGPoint(x: x, y: top + offset),
+                                      proposal: ProposedViewSize(width: width, height: nil))
+                x += size.width + spacing
+            }
+            top += line.height + lineSpacing
+        }
+    }
+}
+
+extension View {
+    /// At most `width` wide, and narrower when the screen is.
+    func fitted(width: CGFloat, height: CGFloat? = nil) -> some View {
+        frame(maxWidth: width).frame(height: height)
     }
 }

@@ -32,6 +32,11 @@ LumenUI emits "Frame" and "View" signpost intervals in the subsystem `LumenUI`, 
 
 ### Tips
 
-- Keep scopes and meters out of the view hierarchy, or set `isLive: false`, when no audio is playing; otherwise they render every frame.
+- A view out of sight — not in a window, under a hidden ancestor, or scrolled away — is not drawn; it draws again when it comes back into sight. A live view whose source has no new data and whose animation has settled is not drawn either: it still polls, but its content has not changed.
+- Set `isLive: false` when audio stops. That stops the polling itself, not just the drawing, so a scope or meter that never receives data costs nothing while it is on screen.
 - Many small controls cost less than a few very large ones. A full-screen control on a high-resolution display shades millions of pixels each frame it animates.
 - Reduce Motion stops decorative animation, which also saves frames.
+
+### 120 Hz
+
+The controls draw with a display link. iPhones with ProMotion limit apps to 60 frames per second unless `Info.plist` sets `CADisableMinimumFrameDurationOnPhone` to `YES`.

@@ -20,7 +20,7 @@ Each control is drawn by a fragment shader using signed distance fields: shapes,
 - [Architecture](#architecture)
 - [Performance](#performance)
 - [Tests and CI](#tests-and-ci)
-- [Demo app](#demo-app)
+- [Demo apps](#demo-apps)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -225,7 +225,7 @@ let spectrum = LumenScopeSource()
 let meters = LumenMeterSource()
 let stereo = LumenStereoSource()
 
-// On the audio thread
+// On an analysis queue or the main thread
 spectrum.pushSpectrum(magnitudes, sampleRate: 48_000)
 meters.push(peaks: [left, right])
 stereo.push(left: leftSamples, right: rightSamples)
@@ -237,6 +237,19 @@ LumenVectorscope(source: stereo)
 ```
 
 The `push` methods also take `UnsafeBufferPointer<Float>`, so you can pass audio buffers without copying them into arrays.
+
+There are two kinds of push. The array versions wait for the lock and allocate, so they are for analysis queues and the main thread. The pointer versions are for the audio thread: they never wait and never allocate, they return `Bool`, and they return `false` when a block was skipped because the view was reading at that moment (the lock was held then). Meters show the highest peak since their last frame.
+
+```swift
+engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+    guard let channels = buffer.floatChannelData else { return }
+    meters.push(channelData: channels,
+                channelCount: Int(buffer.format.channelCount),
+                frameCount: Int(buffer.frameLength))
+}
+```
+
+A `LumenScopeSource` for blocks above 8192 samples or bins is made with `LumenScopeSource(capacity:)`.
 
 ## UIKit and AppKit
 
@@ -254,6 +267,12 @@ view.addSubview(knob)
 ```
 
 `LumenTooltip.show(_:from:style:)` and `LumenToastCenter.show(_:from:style:onDismiss:)` give UIKit and AppKit code the tooltip and toast.
+
+- Without a style, a view follows the light or dark appearance of its window automatically. Setting `style` turns `usesAutomaticStyle` off for that view; set `usesAutomaticStyle = true` to turn automatic light and dark back on.
+- Reduce Motion is manual: read the system setting (`UIAccessibility.isReduceMotionEnabled` on iOS, `NSWorkspace.shared.accessibilityDisplayShouldReduceMotion` on macOS), set `reduceMotion` on the views, and re-apply it when the setting changes (`UIAccessibility.reduceMotionStatusDidChangeNotification`).
+- 120 Hz: ProMotion iPhones limit apps to 60 fps unless `Info.plist` sets `CADisableMinimumFrameDurationOnPhone` to `YES`.
+
+[Demo/LumenUIKitDemo](Demo/LumenUIKitDemo) is a UIKit app with eight small view controllers to copy (not the same examples as the SwiftUI demo).
 
 ## Interaction and accessibility
 
@@ -317,6 +336,7 @@ Sources/
 - `LumenDiagnostics.isEnabled = true` reports frames per second, views per frame, and CPU and GPU time per frame through `LumenDiagnostics.onStatistics`, about once a second.
 - LumenUI emits "Frame" and "View" signpost intervals (subsystem `LumenUI`, category `Rendering`). Record them with the os_signpost or Metal System Trace template in Instruments.
 - `PerformanceTests` measures GPU time per control, the main-thread cost of encoding 100 controls, and label rebuilds on resize. `scripts/ci.sh perf` runs them in Release.
+- Hidden controls (not in a window, under a hidden ancestor, or scrolled out of sight) and idle controls (live, but with no new data and no animation running) are not drawn.
 
 ## Tests and CI
 
@@ -330,11 +350,13 @@ Sources/
 
 GPU tests skip themselves on machines without Metal. `.gitlab-ci.yml` runs the tests on macOS and the iOS Simulator, builds the demo app and runs the performance tests on the default branch. It needs a macOS runner; see the comments in the file.
 
-## Demo app
+## Demo apps
 
-`Demo/LumenDemo.xcodeproj` is a multiplatform app (iOS and macOS) that uses the package from this folder. A sidebar lists every control by group; each page shows the controls live, with the code that makes them. The Display button in the toolbar sets enabled state, light mode and control size for every page. The Performance page animates a grid of controls with a live frame-rate readout.
+`Demo/LumenDemo` is a multiplatform SwiftUI app (iOS and macOS) that uses the package from this folder. A sidebar lists every control by group; each page shows the controls live, with the code that makes them. The Display button in the toolbar sets enabled state, light mode and control size for every page. The Performance page animates a grid of controls with a live frame-rate readout.
 
-To run it on a device, select your own team under Signing & Capabilities.
+[Demo/LumenUIKitDemo](Demo/LumenUIKitDemo) is a UIKit app (bundle identifier `art.polytonic.LumenUIKitDemo`) with eight small view controllers to copy. Pass the launch argument `--page ID` to open one directly: `knobs`, `mixer`, `settings`, `form`, `scope`, `styles`, `menus`, `performance`.
+
+To run either app on a device, select your own team under Signing & Capabilities.
 
 ## Documentation
 

@@ -2,6 +2,13 @@ import SwiftUI
 import LumenUI
 
 struct ContentView: View {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isCompact: Bool { sizeClass == .compact }
+    #else
+    private let isCompact = false
+    #endif
+
     @State private var selection: DemoPage? = .welcome
     @State private var showsCode = false
     @State private var showsDisplaySettings = false
@@ -344,7 +351,7 @@ struct ContentView: View {
                 }
 
                 // A few live controls, bound to the same values as their pages.
-                HStack(spacing: 28) {
+                DemoFlow(spacing: 28) {
                     VStack(spacing: 8) {
                         LumenKnob("Gain", value: $gain, defaultValue: 0.5)
                             .frame(width: 88, height: 88)
@@ -362,7 +369,7 @@ struct ContentView: View {
                         caption("Range", ["Day", "Week", "Month"][timeRange])
                     }
                 }
-                .padding(24)
+                .padding(isCompact ? 16 : 24)
                 .frame(maxWidth: .infinity)
                 .background(RoundedRectangle(cornerRadius: 20).fill(Color.primary.opacity(0.04)))
                 .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.primary.opacity(0.08)))
@@ -387,7 +394,7 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: 860, alignment: .leading)
-            .padding(32)
+            .padding(isCompact ? 16 : 32)
             .frame(maxWidth: .infinity)
         }
         .disabled(!enabled)
@@ -419,27 +426,31 @@ struct ContentView: View {
         .frame(width: 280)
     }
 
-    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(spacing: 28) {
-            content()
-        }
-        .disabled(!enabled)
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(pageBackground)
+    /// Type-erased, so that `content(for:)` doesn't hold every page on the stack
+    /// at once: the main thread of an iPhone has only 1 MB.
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> AnyView {
+        AnyView(
+            VStack(spacing: 28) {
+                content()
+            }
+            .disabled(!enabled)
+            .padding(isCompact ? 16 : 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(pageBackground)
+        )
     }
 
     // MARK: Knobs
 
     private var knobsTab: some View {
         Group {
-            HStack(spacing: 28) {
+            DemoFlow(spacing: isCompact ? 16 : 28) {
                 knob("Gain", value: $gain, style: .default)
                 knob("Drive", value: $drive, style: .ember)
                 knob("Mix", value: $mix, style: .neon)
             }
 
-            HStack(spacing: 12) {
+            DemoFlow(spacing: 12) {
                 labeledKnob("Mode", value: $mode, in: 0...3, steps: 4,
                             labels: .custom(["Off", "Low", "Mid", "High"]), style: .neon)
                 labeledKnob("Octave", value: $octave, in: -2...2, steps: 5,
@@ -505,13 +516,13 @@ struct ContentView: View {
 
     private var switchesTab: some View {
         Group {
-            HStack(spacing: 32) {
+            DemoFlow(spacing: 32) {
                 toggle("Bypass", isOn: $bypass, style: .default)
                 toggle("Sync", isOn: $sync, style: .ember)
                 toggle("Loop", isOn: $loop, style: .neon)
             }
 
-            HStack(spacing: 32) {
+            DemoFlow(spacing: 32) {
                 stomp("Drive", isOn: $driveOn, momentary: false, style: .ember)
                 stomp("Chorus", isOn: $chorusOn, momentary: false, style: .neon)
                 stomp("Tap", isOn: $tapHeld, momentary: true, style: .default)
@@ -541,11 +552,11 @@ struct ContentView: View {
     // MARK: XY pad
 
     private var xyPadTab: some View {
-        HStack(alignment: .top, spacing: 32) {
+        DemoFlow(alignment: .top, spacing: 32) {
             VStack(spacing: 10) {
                 LumenXYPad("Filter", x: $cutoff, y: $resonance,
                            defaultX: 0.6, defaultY: 0.35) { isEditing = $0 }
-                    .frame(width: 200 * scale, height: 200 * scale)
+                    .fitted(width: 200 * scale, height: 200 * scale)
                 caption("Filter", "cutoff \(Int(cutoff * 100))  ·  res \(Int(resonance * 100))")
             }
 
@@ -593,7 +604,7 @@ struct ContentView: View {
                     LumenEnvelopeEditor("Amp", envelope: $ampEnvelope,
                                         defaultEnvelope: LumenEnvelope(),
                                         playhead: playNote ? notePlayhead(ampEnvelope, time: t) : nil) { isEditing = $0 }
-                        .frame(width: 320 * scale, height: 160 * scale)
+                        .fitted(width: 320 * scale, height: 160 * scale)
                     caption("Amp", envelopeText(ampEnvelope))
                 }
 
@@ -602,7 +613,7 @@ struct ContentView: View {
                                         curvature: 0.2,
                                         defaultEnvelope: LumenEnvelope(attack: 0.4, decay: 1.0, sustain: 0.3, release: 1.5),
                                         playhead: playNote ? notePlayhead(filterEnvelope, time: t) : nil) { isEditing = $0 }
-                        .frame(width: 240 * scale, height: 110 * scale)
+                        .fitted(width: 240 * scale, height: 110 * scale)
                         .lumenStyle(.ember)
                     caption("Filter", envelopeText(filterEnvelope))
                 }
@@ -643,21 +654,21 @@ struct ContentView: View {
 
                 VStack(spacing: 8) {
                     LumenScope("Spectrum bars", source: signal.spectrum, isLive: scopeRunning)
-                        .frame(width: 360 * scale, height: 130 * scale)
+                        .fitted(width: 360 * scale, height: 130 * scale)
                     caption("Bars", "48 log bands · peak hold")
                 }
 
                 VStack(spacing: 8) {
                     LumenScope("Spectrum line", source: signal.spectrum, mode: .line,
                                bandCount: 96, isLive: scopeRunning)
-                        .frame(width: 360 * scale, height: 110 * scale)
+                        .fitted(width: 360 * scale, height: 110 * scale)
                         .lumenStyle(.neon)
                     caption("Line", "96 bands, smoothed")
                 }
 
                 VStack(spacing: 8) {
                     LumenScope("Oscilloscope", source: signal.waveform, mode: .waveform, isLive: scopeRunning)
-                        .frame(width: 360 * scale, height: 90 * scale)
+                        .fitted(width: 360 * scale, height: 90 * scale)
                         .lumenStyle(.ember)
                     caption("Waveform", "triggered on rising zero crossing")
                 }
@@ -680,7 +691,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                HStack(alignment: .bottom, spacing: 28) {
+                DemoFlow(alignment: .bottom, spacing: 28) {
                     VStack(spacing: 8) {
                         LumenMeter("Master", source: signal.stereoMeters, isLive: metersRunning)
                             .frame(width: 44 * scale, height: 220 * scale)
@@ -704,10 +715,10 @@ struct ContentView: View {
 
                 VStack(spacing: 8) {
                     LumenMeter("Send", levels: [sendLevel], segments: 0, orientation: .horizontal)
-                        .frame(width: 260 * scale, height: 18 * scale)
+                        .fitted(width: 260 * scale, height: 18 * scale)
                     LumenSlider("Send level", value: $sendLevel, in: 0...1.2, defaultValue: 0.5,
                                 thickness: 24 * scale) { isEditing = $0 }
-                        .frame(width: 260 * scale)
+                        .fitted(width: 260 * scale)
                     caption("Driven by SwiftUI state", String(format: "%.1f dB", 20 * log10(max(sendLevel, 1e-6))))
                 }
             }
@@ -724,7 +735,7 @@ struct ContentView: View {
                 Toggle("Running", isOn: $progressRunning)
                     .fixedSize()
 
-                HStack(alignment: .top, spacing: 32) {
+                DemoFlow(alignment: .top, spacing: 32) {
                     VStack(spacing: 10) {
                         LumenProgressRing("Download", value: downloadProgress(t))
                             .frame(width: 120 * scale)
@@ -744,15 +755,15 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     LumenSlider("Manual progress", value: $manualProgress, thickness: 24 * scale) { isEditing = $0 }
-                        .frame(width: 200 * scale)
+                        .fitted(width: 200 * scale)
                     Button("0%") { manualProgress = 0 }
                     Button("50%") { manualProgress = 0.5 }
                     Button("100%") { manualProgress = 1 }
                 }
 
-                HStack(spacing: 18) {
+                DemoFlow(spacing: 18) {
                     ForEach(0..<3, id: \.self) { index in
                         LumenProgressRing("Small \(index + 1)",
                                           value: downloadProgress(t + Double(index) * 1.7),
@@ -786,7 +797,7 @@ struct ContentView: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 18) {
+            DemoFlow(spacing: 18) {
                 LumenButton("Upload", phase: $uploadPhase) {
                     lastAction = "Upload started"
                     uploadPhase = .loading
@@ -802,7 +813,7 @@ struct ContentView: View {
                     .lumenStyle(.neon)
             }
 
-            HStack(spacing: 18) {
+            DemoFlow(spacing: 18) {
                 LumenButton("Press me", variant: .jelly) { lastAction = "Jelly pressed" }
                     .frame(width: 150 * scale, height: 52 * scale)
                     .lumenStyle(.neon)
@@ -811,7 +822,7 @@ struct ContentView: View {
                     .frame(width: 190 * scale, height: 48 * scale)
             }
 
-            HStack(spacing: 24) {
+            DemoFlow(spacing: 24) {
                 LumenIconToggle("Like", icon: .heart, isOn: $liked)
                     .frame(width: 64 * scale)
                     .lumenStyle(.ember)
@@ -835,8 +846,11 @@ struct ContentView: View {
 
     // MARK: Curves
 
-    private static let toneHistogram: [Float] = (0..<64).map { i in
-        Float(exp(-pow((Double(i) - 22) / 10, 2)) * 0.8 + exp(-pow((Double(i) - 45) / 7, 2)) * 0.55 + 0.05)
+    private static let toneHistogram: [Float] = (0..<64).map { (i: Int) -> Float in
+        let x = Double(i)
+        let shadows: Double = exp(-pow((x - 22) / 10, 2)) * 0.8
+        let highlights: Double = exp(-pow((x - 45) / 7, 2)) * 0.55
+        return Float(shadows + highlights + 0.05)
     }
 
     private var curvesTab: some View {
@@ -844,42 +858,43 @@ struct ContentView: View {
             let t = context.date.timeIntervalSinceReferenceDate
             let beat = Int(t * 2.5)
             let velocity = 30 + (beat * 37) % 97
-            let w = 300 * scale, h = 190 * scale
+            let w = isCompact ? min(300 * scale, 320) : 300 * scale
+            let h = 190 * scale
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: w + 10), spacing: 18)], spacing: 22) {
                     VStack(spacing: 6) {
-                        LumenEasingEditor(easing: $curveEasing).frame(width: w, height: h)
+                        LumenEasingEditor(easing: $curveEasing).fitted(width: w, height: h)
                         caption("Easing", String(format: "%.2f, %.2f, %.2f, %.2f",
                                                  curveEasing.x1, curveEasing.y1, curveEasing.x2, curveEasing.y2))
                     }
                     VStack(spacing: 6) {
-                        LumenSplineEditor(points: $curveSpline).frame(width: w, height: h)
+                        LumenSplineEditor(points: $curveSpline).fitted(width: w, height: h)
                         caption("Spline", "\(curveSpline.count) points")
                     }
                     VStack(spacing: 6) {
-                        LumenToneCurveEditor(curves: $curveTones, histogram: Self.toneHistogram).frame(width: w, height: h)
+                        LumenToneCurveEditor(curves: $curveTones, histogram: Self.toneHistogram).fitted(width: w, height: h)
                         caption("Tone curve", "Click R, G or B for a channel")
                     }
                     VStack(spacing: 6) {
                         LumenAutomationLane(points: $curveLane, playhead: (t / 4).truncatingRemainder(dividingBy: 1))
-                            .frame(width: w, height: h)
+                            .fitted(width: w, height: h)
                         caption("Automation", "Drag a segment to bend it")
                     }
                     VStack(spacing: 6) {
-                        LumenWaveshaper(drive: $curveDrive).frame(width: w, height: h)
+                        LumenWaveshaper(drive: $curveDrive).fitted(width: w, height: h)
                         caption("Waveshaper", String(format: "Drive %.1f", curveDrive))
                     }
                     VStack(spacing: 6) {
                         LumenVelocityCurve(bend: $curveBend, hit: LumenVelocityHit(velocity: velocity, id: beat))
-                            .frame(width: w, height: h)
+                            .fitted(width: w, height: h)
                         caption("Velocity", String(format: "Bend %+.2f", curveBend))
                     }
                     VStack(spacing: 6) {
-                        LumenSpringEditor(stiffness: $curveStiffness, damping: $curveDamping).frame(width: w, height: h)
+                        LumenSpringEditor(stiffness: $curveStiffness, damping: $curveDamping).fitted(width: w, height: h)
                         caption("Spring", String(format: "Stiffness %.0f, damping %.2f", curveStiffness, curveDamping))
                     }
                     VStack(spacing: 6) {
-                        LumenPenPath(anchors: $curveAnchors, isClosed: $curveClosed).frame(width: w, height: h)
+                        LumenPenPath(anchors: $curveAnchors, isClosed: $curveClosed).fitted(width: w, height: h)
                         caption("Pen", curveClosed ? "Closed path" : "\(curveAnchors.count) anchors")
                     }
                 }
@@ -901,48 +916,48 @@ struct ContentView: View {
     private var sliderShapesTab: some View {
         let w = 260 * scale
         return VStack(spacing: 20) {
-            HStack(spacing: 24) {
+            DemoFlow(spacing: 24) {
                 VStack(spacing: 6) {
                     LumenLiquidSlider("Level", value: $shapeLevel)
-                        .frame(width: w, height: 48 * scale)
+                        .fitted(width: w, height: 48 * scale)
                     caption("Liquid", "\(Int(shapeLevel * 100)) %")
                 }
                 VStack(spacing: 6) {
                     LumenStringSlider("Tension", value: $shapeTension)
-                        .frame(width: w, height: 64 * scale)
+                        .fitted(width: w, height: 64 * scale)
                     caption("String", "\(Int(shapeTension * 100)) %")
                 }
             }
-            HStack(spacing: 24) {
+            DemoFlow(spacing: 24) {
                 VStack(spacing: 6) {
                     LumenRulerSlider("Rotation", value: $shapeAngle, in: -45...45, step: 0.5, defaultValue: 0,
                                      format: { String(format: "%+.1f°", $0) })
-                        .frame(width: w, height: 64 * scale)
+                        .fitted(width: w, height: 64 * scale)
                     caption("Ruler", "Drag or flick")
                 }
                 VStack(spacing: 6) {
                     LumenSteppedSlider("Quality", selection: $shapeQuality, stops: ["Off", "Low", "Mid", "High", "Max"])
-                        .frame(width: w, height: 64 * scale)
+                        .fitted(width: w, height: 64 * scale)
                     caption("Stepped", "Stop \(shapeQuality)")
                 }
             }
-            HStack(spacing: 24) {
+            DemoFlow(spacing: 24) {
                 VStack(spacing: 6) {
                     LumenScrubber("Position", value: $shapePosition, in: 0...214, waveform: Self.scrubLevels,
                                   format: { Self.clock($0) })
-                        .frame(width: w, height: 56 * scale)
+                        .fitted(width: w, height: 56 * scale)
                     caption("Scrubber", Self.clock(shapePosition))
                 }
                 VStack(spacing: 6) {
                     LumenGradientSlider("Hue", value: $shapeHue)
-                        .frame(width: w, height: 64 * scale)
+                        .fitted(width: w, height: 64 * scale)
                     caption("Gradient", "Hue \(Int(shapeHue * 360))°")
                 }
             }
-            HStack(alignment: .bottom, spacing: 24) {
+            DemoFlow(alignment: .bottom, spacing: 24) {
                 VStack(spacing: 6) {
                     LumenArcSlider("Speed", value: $shapeSpeed, in: 0...200, unit: "km/h")
-                        .frame(width: 220 * scale, height: 170 * scale)
+                        .fitted(width: 220 * scale, height: 170 * scale)
                     caption("Arc", "\(Int(shapeSpeed)) km/h")
                 }
                 VStack(spacing: 20) {
@@ -950,12 +965,12 @@ struct ContentView: View {
                         LumenBipolarSlider("Pan", value: $shapePan, format: { value in
                             value == 0 ? "C" : String(format: value < 0 ? "L %.0f" : "R %.0f", abs(value) * 100)
                         })
-                        .frame(width: w, height: 64 * scale)
+                        .fitted(width: w, height: 64 * scale)
                         caption("Bipolar", "Catches at the centre")
                     }
                     VStack(spacing: 6) {
                         LumenBarsSlider("Volume", value: $shapeVolume)
-                            .frame(width: w, height: 64 * scale)
+                            .fitted(width: w, height: 64 * scale)
                         caption("Bars", "\(Int(shapeVolume * 100)) %")
                     }
                 }
@@ -984,7 +999,7 @@ struct ContentView: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 22) {
+            DemoFlow(spacing: isCompact ? 14 : 22) {
                 VStack(spacing: 8) {
                     LumenButton("Continue", variant: .magnetic) { moreAction = "Magnetic pressed" }
                         .frame(width: 170 * scale, height: 56 * scale)
@@ -1004,10 +1019,10 @@ struct ContentView: View {
                 }
             }
 
-            HStack(spacing: 22) {
+            DemoFlow(spacing: isCompact ? 14 : 22) {
                 VStack(spacing: 8) {
                     LumenSlideToConfirm("Slide to delete", confirmedTitle: "Deleted") { moreAction = "Slid to delete" }
-                        .frame(width: 280 * scale, height: 52 * scale)
+                        .fitted(width: 280 * scale, height: 52 * scale)
                     caption("Slide to confirm", "Let go early and it springs back")
                 }
                 VStack(spacing: 8) {
@@ -1020,11 +1035,11 @@ struct ContentView: View {
                 }
             }
 
-            HStack(spacing: 22) {
+            DemoFlow(spacing: isCompact ? 14 : 22) {
                 VStack(spacing: 8) {
                     LumenCooldownButton("Resend code", duration: 10,
                                         countdown: { "Resend in \($0) s" }) { moreAction = "Code sent" }
-                        .frame(width: 200 * scale, height: 48 * scale)
+                        .fitted(width: 200 * scale, height: 48 * scale)
                     caption("Cooldown", "Waits 10 s after a tap")
                 }
                 VStack(spacing: 8) {
@@ -1034,12 +1049,12 @@ struct ContentView: View {
                 }
             }
 
-            HStack(alignment: .bottom, spacing: 22) {
+            DemoFlow(alignment: .bottom, spacing: isCompact ? 14 : 22) {
                 VStack(spacing: 8) {
                     LumenActionButton("New", items: Self.createItems, anchor: .bottom) { index in
                         moreAction = "New \(Self.createItems[index].title.lowercased())"
                     }
-                    .frame(width: 260 * scale, height: 210 * scale)
+                    .fitted(width: 260 * scale, height: 210 * scale)
                     caption("Action button", "Tap to open; hover for the label")
                 }
                 VStack(spacing: 8) {
@@ -1047,7 +1062,7 @@ struct ContentView: View {
                                    buttons: [.rewind, .play, .stop, .record, .forward]) { kind in
                         moreAction = "\(kind)"
                     }
-                    .frame(width: 260 * scale, height: 60 * scale)
+                    .fitted(width: 260 * scale, height: 60 * scale)
                     caption("Transport", "\(transportPlaying ? "Playing" : "Stopped")\(transportRecording ? " · recording" : "")")
                 }
             }
@@ -1071,7 +1086,7 @@ struct ContentView: View {
         return VStack(spacing: 26) {
             VStack(spacing: 10) {
                 LumenSegmentedPicker("Range", selection: $timeRange, titles: ranges)
-                    .frame(width: 280 * scale, height: 40 * scale)
+                    .fitted(width: 280 * scale, height: 40 * scale)
                 HStack(spacing: 10) {
                     Button("Previous") { timeRange = (timeRange + ranges.count - 1) % ranges.count }
                     Button("Next") { timeRange = (timeRange + 1) % ranges.count }
@@ -1081,7 +1096,7 @@ struct ContentView: View {
 
             VStack(spacing: 10) {
                 LumenSegmentedPicker("Library", selection: $mediaKind, titles: kinds)
-                    .frame(width: 360 * scale, height: 44 * scale)
+                    .fitted(width: 360 * scale, height: 44 * scale)
                     .lumenStyle(.neon)
                 caption("Library", "slide across to scrub · " + kinds[mediaKind])
             }
@@ -1103,14 +1118,14 @@ struct ContentView: View {
                 LumenRangeSlider("Price", lower: $priceLow, upper: $priceHigh, in: 0...500,
                                  minimumDistance: 20, defaultLower: 120, defaultUpper: 380,
                                  format: { "€\(Int($0))" }) { isEditing = $0 }
-                    .frame(width: 320 * scale, height: 56 * scale)
+                    .fitted(width: 320 * scale, height: 56 * scale)
                 caption("Price", "€\(Int(priceLow)) – €\(Int(priceHigh)) · drag the fill to move both")
             }
 
             VStack(spacing: 8) {
                 LumenRangeSlider("Opening hours", lower: $hoursFrom, upper: $hoursTo, in: 0...24, steps: 25,
                                  minimumDistance: 1, format: { String(format: "%02d:00", Int($0)) }) { isEditing = $0 }
-                    .frame(width: 320 * scale, height: 56 * scale)
+                    .fitted(width: 320 * scale, height: 56 * scale)
                     .lumenStyle(.ember)
                 caption("Opening hours", "hourly steps, at least 1 h apart")
             }
@@ -1118,7 +1133,7 @@ struct ContentView: View {
             VStack(spacing: 8) {
                 LumenRangeSlider("Band", lower: $bandLow, upper: $bandHigh, showsValueLabels: false,
                                  onEditingChanged: { isEditing = $0 })
-                    .frame(width: 320 * scale, height: 32 * scale)
+                    .fitted(width: 320 * scale, height: 32 * scale)
                     .lumenStyle(.neon)
                 caption("Band", String(format: "%.2f – %.2f · thumbs start stacked: drag left or right to split", bandLow, bandHigh))
             }
@@ -1138,11 +1153,11 @@ struct ContentView: View {
     }
 
     private var colorTab: some View {
-        HStack(alignment: .center, spacing: 36) {
+        DemoFlow(alignment: .center, spacing: 36) {
             VStack(spacing: 10) {
                 LumenColorWheel("Accent", selection: $pickedColor,
                                 defaultSelection: LumenHSB(hue: 0.08, saturation: 0.78, brightness: 1)) { isEditing = $0 }
-                    .frame(width: 240 * scale)
+                    .fitted(width: 240 * scale)
                 caption("Accent", pickedHex + String(format: " · H %.0f° S %.0f%% B %.0f%%",
                                                        pickedColor.hue * 360,
                                                        pickedColor.saturation * 100,
@@ -1175,7 +1190,7 @@ struct ContentView: View {
         let cells = [0.2, 0.55, 0.9]
 
         return VStack(spacing: 24) {
-            HStack(alignment: .bottom, spacing: 36) {
+            DemoFlow(alignment: .bottom, spacing: 36) {
                 VStack(spacing: 8) {
                     LumenLiquidGauge("Tank", value: tankLevel, respondsToTilt: tiltOn)
                         .frame(width: 90 * scale, height: 190 * scale)
@@ -1200,9 +1215,9 @@ struct ContentView: View {
             }
 
             LumenSlider("Tank level", value: $tankLevel, thickness: 26 * scale) { isEditing = $0 }
-                .frame(width: 260 * scale)
+                .fitted(width: 260 * scale)
 
-            HStack(spacing: 12) {
+            DemoFlow(spacing: 12) {
                 Button("10%") { orbLevel = 0.1 }
                 Button("50%") { orbLevel = 0.5 }
                 Button("90%") { orbLevel = 0.9 }
@@ -1220,12 +1235,12 @@ struct ContentView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 30) {
+            DemoFlow(spacing: 30) {
                 VStack(spacing: 6) {
                     LumenRadialMenu("Actions", items: radialItems) { index in
                         radialPick = "Picked \(radialItems[index].title)"
                     }
-                    .frame(width: 260 * scale, height: 260 * scale)
+                    .fitted(width: 260 * scale, height: 260 * scale)
                     caption("Full circle", "hold and slide, or tap then tap")
                 }
 
@@ -1233,7 +1248,7 @@ struct ContentView: View {
                     LumenRadialMenu("Attach", items: fanItems, startAngle: .pi, sweep: -.pi) { index in
                         radialPick = "Attached \(fanItems[index].title)"
                     }
-                    .frame(width: 220 * scale, height: 220 * scale)
+                    .fitted(width: 220 * scale, height: 220 * scale)
                     .lumenStyle(.neon)
                     caption("Fan", "half circle above the button")
                 }
@@ -1244,7 +1259,7 @@ struct ContentView: View {
     // MARK: Tab bar
 
     private var tabBarTab: some View {
-        HStack(alignment: .center, spacing: 32) {
+        DemoFlow(alignment: .center, spacing: 32) {
             VStack(spacing: 0) {
                 Spacer()
                 Image(systemName: appTabs[appTab].systemImage)
@@ -1260,12 +1275,12 @@ struct ContentView: View {
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
             }
-            .frame(width: 320 * scale, height: 420 * scale)
+            .fitted(width: 320 * scale, height: 420 * scale)
             .background(RoundedRectangle(cornerRadius: 28).fill(Color(white: lightMode ? 0.99 : 0.11)))
 
             VStack(spacing: 12) {
                 LumenTabBar("Mode", selection: $modeTab, items: modeTabs, showsTitles: false)
-                    .frame(width: 200 * scale, height: 72 * scale)
+                    .fitted(width: 200 * scale, height: 72 * scale)
                     .lumenStyle(Self.coralTabs)
                 caption("Icons only", modeTabs[modeTab].title)
                 HStack(spacing: 10) {
@@ -1285,19 +1300,19 @@ struct ContentView: View {
             LumenTextField("Email", text: $email, isInvalid: emailIsInvalid) {
                 passwordFocused = true
             }
-            .frame(width: 320 * scale, height: max(60 * scale, 40))
+            .fitted(width: 320 * scale, height: max(60 * scale, 40))
 
             LumenTextField("Password", text: $password, isSecure: true, isFocused: $passwordFocused) {
                 submitted = emailIsInvalid || email.isEmpty ? "Check the email" : "Signed in as \(email)"
             }
-            .frame(width: 320 * scale, height: max(60 * scale, 40))
+            .fitted(width: 320 * scale, height: max(60 * scale, 40))
 
             LumenTextField("Nickname", text: $nickname)
-                .frame(width: 320 * scale, height: max(60 * scale, 40))
+                .fitted(width: 320 * scale, height: max(60 * scale, 40))
                 .lumenStyle(Self.violetTabs)
 
             LumenTextField("Search", text: $search)
-                .frame(width: 320 * scale, height: 44)
+                .fitted(width: 320 * scale, height: 44)
 
             caption("Return in password", submitted)
         }
@@ -1392,7 +1407,7 @@ struct ContentView: View {
     private var feedbackTab: some View {
         VStack(spacing: 30) {
             VStack(spacing: 10) {
-                HStack(spacing: 28) {
+                DemoFlow(spacing: 28) {
                     LumenKnob("Drive", value: $drive, defaultValue: 0.5)
                         .frame(width: 72 * scale, height: 72 * scale)
                         .lumenTooltip("Drive adds harmonics")
@@ -1409,7 +1424,7 @@ struct ContentView: View {
             }
 
             VStack(spacing: 12) {
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     LumenButton("Info", variant: .ripple) {
                         toast = LumenToast("Syncing presets in the background")
                     }
@@ -1420,7 +1435,7 @@ struct ContentView: View {
                     .frame(width: 110 * scale, height: 44 * scale)
                     .lumenStyle(Self.successButton)
                 }
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     LumenButton("Warning", variant: .ripple) {
                         toast = LumenToast("Input is clipping", kind: .warning)
                     }
@@ -1555,13 +1570,13 @@ struct ContentView: View {
                                    onNoteOn: { note, velocity in
                                        pianoNote = "\(Self.noteName(note)), velocity \(Int(velocity * 127))"
                                    })
-                            .frame(width: 420 * scale, height: 130 * scale)
+                            .fitted(width: 420 * scale, height: 130 * scale)
                         caption("Piano, C major marked", pianoNote)
                     }
 
                     VStack(spacing: 6) {
                         LumenEQ(bands: $eqBands, source: signal.spectrum)
-                            .frame(width: 420 * scale, height: 190 * scale)
+                            .fitted(width: 420 * scale, height: 190 * scale)
                         caption("Parametric EQ", "Drag nodes · scroll or pinch for Q · double-tap resets gain")
                     }
 
@@ -1570,7 +1585,7 @@ struct ContentView: View {
                             .fixedSize()
                         LumenSequencer(pattern: $beatPattern, rows: ["Kick", "Snare", "Hat", "Perc"],
                                        playhead: sequencerPlaying ? (t * 8).truncatingRemainder(dividingBy: 16) : nil)
-                            .frame(width: 420 * scale, height: 150 * scale)
+                            .fitted(width: 420 * scale, height: 150 * scale)
                         caption("Step sequencer, 120 BPM", "Tap · drag to paint · drag up or down on a step for velocity")
                     }
 
@@ -1578,7 +1593,7 @@ struct ContentView: View {
                         LumenFretboard(scale: [9, 0, 2, 4, 7], root: 9, playing: strum) { string, fret, note in
                             fretNote = "\(Self.noteName(note)), string \(string + 1), fret \(fret)"
                         }
-                        .frame(width: 460 * scale, height: 140 * scale)
+                        .fitted(width: 460 * scale, height: 140 * scale)
                         HStack(spacing: 12) {
                             Button("Strum Am") {
                                 strum = [45, 52, 57, 60, 64]
@@ -1651,7 +1666,7 @@ struct ContentView: View {
                         Toggle("Signal", isOn: $tunerRunning)
                             .fixedSize()
                         LumenTuner(frequency: tunerFrequency(t), targets: LumenTuner.guitar)
-                            .frame(width: 360 * scale, height: 160 * scale)
+                            .fitted(width: 360 * scale, height: 160 * scale)
                         caption("Strobe tuner, guitar strings", "Stripes drift left when flat, right when sharp, and stop in tune")
                     }
 
@@ -1664,7 +1679,7 @@ struct ContentView: View {
                                      onPadDown: { pad, velocity in
                                          padNote = "\(Self.padTitles[pad].isEmpty ? "Empty" : Self.padTitles[pad]), velocity \(Int(velocity * 127))"
                                      })
-                            .frame(width: 280 * scale, height: 280 * scale)
+                            .fitted(width: 280 * scale, height: 280 * scale)
                         caption("Pad grid", padNote)
                     }
 
@@ -1675,13 +1690,13 @@ struct ContentView: View {
                                             playhead: wavePlayhead(t)) { sample in
                             waveSeek = (sample, t)
                         }
-                        .frame(width: 460 * scale, height: 150 * scale)
+                        .fitted(width: 460 * scale, height: 150 * scale)
                         caption("Waveform editor", "Drag to select · drag the handles · click to seek · pinch or wheel to zoom")
                     }
 
                     VStack(spacing: 6) {
                         LumenVectorscope(source: stereo.source)
-                            .frame(width: 240 * scale, height: 260 * scale)
+                            .fitted(width: 240 * scale, height: 260 * scale)
                         caption("Vectorscope", "Width breathes; every 12 s the right channel flips phase")
                     }
                 }
@@ -1788,7 +1803,7 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     ForEach(gridPadX.indices, id: \.self) { index in
                         LumenXYPad("Grid pad \(index + 1)",
                                    x: animated($gridPadX[index], wave(t, index * 5, speed: 1.1)),
@@ -1806,7 +1821,7 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 14) {
+                DemoFlow(spacing: 14) {
                     ForEach(gridEnvelopes.indices, id: \.self) { index in
                         LumenEnvelopeEditor("Grid envelope \(index + 1)", envelope: $gridEnvelopes[index],
                                             playhead: t.flatMap { notePlayhead(gridEnvelopes[index], time: $0 + Double(index) * 0.7) })
@@ -1815,7 +1830,7 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 14) {
+                DemoFlow(spacing: 14) {
                     LumenScope("Grid spectrum", source: signal.spectrum, bandCount: 32, isLive: animateStress)
                         .frame(width: 120, height: 60)
                         .lumenStyle(.neon)
@@ -1829,7 +1844,7 @@ struct ContentView: View {
                         .lumenStyle(.neon)
                 }
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     ForEach(0..<2, id: \.self) { index in
                         LumenProgressRing("Grid ring \(index + 1)",
                                           value: wave(t, index * 6, speed: 0.8) ?? 0.4 + 0.3 * Double(index))
@@ -1856,7 +1871,7 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     ForEach(gridSegments.indices, id: \.self) { index in
                         LumenSegmentedPicker("Grid picker \(index + 1)",
                                              selection: animatedIndex($gridSegments[index], wave(t, index * 13, speed: 0.5), count: 3),
@@ -1866,7 +1881,7 @@ struct ContentView: View {
                     }
                 }
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     ForEach(gridRangeLow.indices, id: \.self) { index in
                         LumenRangeSlider("Grid range \(index + 1)",
                                          lower: animated($gridRangeLow[index], wave(t, index * 7, speed: 0.9).map { $0 * 0.45 }),
@@ -1884,7 +1899,7 @@ struct ContentView: View {
                                 } ?? $gridColor)
                     .frame(width: 90)
 
-                HStack(spacing: 12) {
+                DemoFlow(spacing: 12) {
                     ForEach(0..<2, id: \.self) { index in
                         LumenLiquidGauge("Grid gauge \(index + 1)",
                                          value: wave(t, index * 8, speed: 0.6) ?? 0.5,
@@ -1939,6 +1954,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
             Text(value)
                 .font(.caption.monospacedDigit())
+                .multilineTextAlignment(.center)
         }
     }
 }
