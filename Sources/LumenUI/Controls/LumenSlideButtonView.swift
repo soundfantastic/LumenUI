@@ -51,6 +51,8 @@ public final class LumenSlideButtonView: LumenControlView {
     private let titleMask = LumenTextMask()
     private let doneMask = LumenTextMask()
 
+    override func dragHold(at start: CGPoint) -> DragHold { .horizontal }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         titleMask.weight = 0.23

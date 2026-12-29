@@ -93,6 +93,27 @@ public final class LumenCurveEditorView: LumenControlView {
     private var lastTime: CFTimeInterval = 0
     private let labels = LumenTextMask()
 
+    /// Only a drag that changes the curve; elsewhere the page scrolls.
+    override func dragHold(at start: CGPoint) -> DragHold {
+        if case .none = drag {} else { return .all }
+        let handles: [CGPoint]
+        switch variant {
+        case .waveshaper, .velocity, .spring:
+            return .all
+        case .easing:
+            handles = [CGPoint(x: easing.x1, y: easing.y1), CGPoint(x: easing.x2, y: easing.y2)]
+        case .spline:
+            handles = splinePoints
+        case .toneCurve:
+            handles = toneCurves[toneChannel]
+        case .automation:
+            handles = automation.map { CGPoint(x: $0.time, y: $0.value) }
+        case .pen:
+            return .none
+        }
+        return nearest(handles.map(viewPoint), to: start, within: 18) != nil ? .all : .none
+    }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labels.weight = 0.23

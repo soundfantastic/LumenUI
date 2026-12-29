@@ -106,6 +106,8 @@ public final class LumenVariantSliderView: LumenControlView {
     private let labels = LumenTextMask()
     private let valueText = LumenTextMask()
 
+    override func dragHold(at start: CGPoint) -> DragHold { variant == .arc ? .all : .horizontal }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labels.weight = 0.23

@@ -4,6 +4,13 @@ All notable changes to LumenUI are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Fixed
+
+- On iPhone and iPad, a scroll view no longer takes over a drag on a control. A quick swipe up or down over a horizontal slider, or over an empty part of an editor, still scrolls the page.
+- List rows no longer stop the page from scrolling.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -53,6 +60,7 @@ First version.
 - Tests: value, shader-layout, rendering and per-GPU snapshot tests, performance tests, compiled documentation examples, and `scripts/ci.sh` with a GitLab CI configuration.
 - DocC documentation, a multiplatform demo app, and this changelog.
 
-[Unreleased]: https://github.com/soundfantastic/LumenUI/compare/0.2.0...main
+[Unreleased]: https://github.com/soundfantastic/LumenUI/compare/0.2.1...main
+[0.2.1]: https://github.com/soundfantastic/LumenUI/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/soundfantastic/LumenUI/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/soundfantastic/LumenUI/releases/tag/0.1.0

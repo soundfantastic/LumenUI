@@ -133,6 +133,8 @@ public final class LumenKnobView: LumenControlView {
 
     // MARK: Init
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         setupInteraction()

@@ -94,6 +94,8 @@ public final class LumenPianoView: LumenControlView {
         return s >= 0 && s < keyCount && s < glow.count ? s : nil
     }
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         resetKeyState()

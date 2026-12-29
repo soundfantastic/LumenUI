@@ -70,6 +70,11 @@ public final class LumenEnvelopeView: LumenControlView {
 
     // MARK: Init
 
+    /// Only a drag of a handle; elsewhere the page scrolls.
+    override func dragHold(at start: CGPoint) -> DragHold {
+        isTracking || node(near: centeredYUp(start, flipped: true)) != nil ? .all : .none
+    }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         setupInteraction()

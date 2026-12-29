@@ -83,6 +83,8 @@ public final class LumenSliderView: LumenControlView {
 
     // MARK: Init
 
+    override func dragHold(at start: CGPoint) -> DragHold { axis == .vertical ? .all : .horizontal }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         setupInteraction()

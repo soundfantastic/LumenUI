@@ -84,6 +84,8 @@ public final class LumenRangeSliderView: LumenControlView {
 
     // MARK: Init
 
+    override func dragHold(at start: CGPoint) -> DragHold { .horizontal }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         setupInteraction()

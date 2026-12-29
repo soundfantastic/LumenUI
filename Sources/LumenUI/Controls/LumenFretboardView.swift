@@ -53,6 +53,8 @@ public final class LumenFretboardView: LumenControlView {
 
     var stringCount: Int { min(tuning.count, Self.maxStrings) }
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         resetStrings()

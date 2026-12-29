@@ -60,6 +60,8 @@ public final class LumenActionButtonView: LumenControlView {
     private let icons = LumenIconAtlas()
     private let labelMask = LumenTextMask()
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labelMask.weight = 0.3

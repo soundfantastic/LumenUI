@@ -49,6 +49,8 @@ public final class LumenPadGridView: LumenControlView {
     private var lastTime: CFTimeInterval = 0
     private let atlas = LumenTextAtlas()
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         normalize()

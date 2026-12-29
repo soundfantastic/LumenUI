@@ -111,6 +111,8 @@ public final class LumenPopupButtonView: LumenControlView {
 
     // MARK: Init
 
+    override func dragHold(at start: CGPoint) -> DragHold { isOpen ? .all : .none }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         titleMask.weight = 0.23

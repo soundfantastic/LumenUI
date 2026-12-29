@@ -524,7 +524,7 @@ extension LumenListRowView {
 
     /// Only horizontal drags swipe, so vertical scrolling still works.
     public override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan.view === self else {
             return super.gestureRecognizerShouldBegin(gestureRecognizer)
         }
         guard !actions.isEmpty, isEnabled else { return false }

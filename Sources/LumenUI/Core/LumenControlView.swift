@@ -70,6 +70,49 @@ open class LumenControlView: LumenMetalView {
     }
     #endif
 
+    // MARK: Dragging inside a scroll view
+
+    /// The drags a control keeps for itself instead of leaving them to a
+    /// scroll view around it.
+    enum DragHold {
+        /// None: the page scrolls.
+        case none
+        /// Sideways drags; a swipe up or down scrolls the page.
+        case horizontal
+        /// Drags in every direction.
+        case all
+    }
+
+    /// The drags to keep when a finger goes down at `start` (top-down view coordinates).
+    func dragHold(at start: CGPoint) -> DragHold { .none }
+
+    /// Whether a drag from `start` that has moved by `movement` stays with the control.
+    final func keepsDrag(from start: CGPoint, movement: CGPoint) -> Bool {
+        guard isEnabled else { return false }
+        switch dragHold(at: start) {
+        case .none: return false
+        // Scroll views hold a touch back while it may be a swipe, so a control
+        // that is already pressed has been grabbed on purpose.
+        case .horizontal: return pressedTarget > 0 || abs(movement.x) > abs(movement.y)
+        case .all: return true
+        }
+    }
+
+    #if canImport(UIKit)
+    /// UIKit also asks the touched view about the recognizers of the views around
+    /// it. Refusing their pans keeps a scroll view from taking over a drag.
+    open override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if let pan = gestureRecognizer as? UIPanGestureRecognizer, pan.view !== self,
+           !(pan is UIScreenEdgePanGestureRecognizer) {
+            let moved = pan.translation(in: self)
+            let location = pan.location(in: self)
+            let start = CGPoint(x: location.x - moved.x, y: location.y - moved.y)
+            if keepsDrag(from: start, movement: moved == .zero ? pan.velocity(in: self) : moved) { return false }
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+    #endif
+
     public var isEnabled: Bool = true {
         didSet { if isEnabled != oldValue { setNeedsRender() } }
     }

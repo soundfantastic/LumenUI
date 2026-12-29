@@ -124,6 +124,11 @@ public final class LumenEQView: LumenControlView {
     private var lastTapBand: Int?
     private var pinchStartQ = 1.0
 
+    /// Only a drag of a node; elsewhere the page scrolls.
+    override func dragHold(at start: CGPoint) -> DragHold {
+        isTracking || band(near: start) != nil ? .all : .none
+    }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labels.weight = 0.23

@@ -71,6 +71,8 @@ public final class LumenSequencerView: LumenControlView {
     private var pressPoint = CGPoint.zero
     private var moved = false
 
+    override func dragHold(at start: CGPoint) -> DragHold { .all }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labels.weight = 0.23

@@ -60,6 +60,8 @@ public final class LumenWaveformView: LumenControlView {
     private var moved = false
     private var pinchStartSPP = 1.0
 
+    override func dragHold(at start: CGPoint) -> DragHold { .horizontal }
+
     public override init(frame: CGRect) {
         super.init(frame: frame)
         labels.weight = 0.23
