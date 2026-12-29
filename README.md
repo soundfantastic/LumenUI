@@ -102,6 +102,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 
 ### Rotary and linear ([Sliders and knobs](Sources/LumenUI/LumenUI.docc/SlidersAndKnobs.md))
 
+![Knobs, arc slider, XY pad, wheel, sliders, range slider, stepper and the nine slider shapes](Docs/controls-sliders.png)
+
 | View | What it is |
 |---|---|
 | `LumenKnob` | Rotary knob, optional steps and value labels around it |
@@ -122,6 +124,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 
 ### Audio and analysis ([Audio and analysis](Sources/LumenUI/LumenUI.docc/AudioAndAnalysis.md))
 
+![EQ, waveform editor, spectrum scope, envelope editor, level meter, strobe tuner and vectorscope](Docs/controls-audio.png)
+
 | View | What it is |
 |---|---|
 | `LumenScope` | Spectrum bars, spectrum line or waveform, fed by `LumenScopeSource` |
@@ -134,6 +138,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 
 ### Instruments ([Instruments](Sources/LumenUI/LumenUI.docc/Instruments.md))
 
+![Piano, fretboard, step sequencer and pad grid](Docs/controls-instruments.png)
+
 | View | What it is |
 |---|---|
 | `LumenPiano` | Keys dip and glow by velocity, multi-touch, scale marks |
@@ -142,6 +148,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 | `LumenPadGrid` | Up to 64 pads lit by velocity and pressure, ripples through neighbours |
 
 ### Buttons and switches ([Buttons and switches](Sources/LumenUI/LumenUI.docc/ButtonsAndSwitches.md))
+
+![Button variants, hold, cooldown, dissolve, slide to confirm, split button, transport, action button, icon toggle, toggle and stomp button](Docs/controls-buttons.png)
 
 | View | What it is |
 |---|---|
@@ -160,6 +168,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 
 ### Curves ([Curve editors](Sources/LumenUI/LumenUI.docc/CurveEditors.md))
 
+![Easing, spline, tone curve, automation, waveshaper, velocity, spring and pen editors](Docs/controls-curves.png)
+
 | View | What it is |
 |---|---|
 | `LumenEasingEditor` | Cubic-Bézier timing curve with a live preview (`LumenEasing`) |
@@ -174,6 +184,8 @@ Every SwiftUI view below also has a platform view (`LumenKnobView`, `LumenSlider
 The maths behind these is public in `LumenEasing`, `LumenToneCurves` and `LumenCurveMath`.
 
 ### Navigation, input and feedback ([Navigation and feedback](Sources/LumenUI/LumenUI.docc/NavigationAndFeedback.md))
+
+![Tab bar, segmented picker, menus, list rows, text field, toast, tooltip, colour wheel, radial menu, progress ring and liquid gauge](Docs/controls-navigation.png)
 
 | View | What it is |
 |---|---|
